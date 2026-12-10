@@ -1,0 +1,15 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - heading "EduMind AI" [level=1] [ref=e5]
+    - paragraph [ref=e6]: Prototype agentique de gestion des examens et d'aide à l'apprentissage
+  - main [ref=e7]:
+    - generic [ref=e8]:
+      - heading "Bienvenue sur le baseline EduMind AI" [level=2] [ref=e9]
+      - paragraph [ref=e10]: Ce dépôt est le socle commun des trois membres de l'équipe. Chaque membre développe le projet complet à partir de ce baseline.
+      - list [ref=e11]:
+        - listitem [ref=e12]: "Frontend : Angular 18 + Tailwind CSS"
+        - listitem [ref=e13]: "Backend : Python 3.11 + FastAPI"
+        - listitem [ref=e14]: "Base de données : PostgreSQL 15"
+        - listitem [ref=e15]: "IA : Z.ai et Ollama Cloud, avec fallback déterministe"
+      - generic [ref=e16]: Accueil
+  - contentinfo [ref=e18]: EduMind AI — Hackathon 48h — Équipe de trois membres

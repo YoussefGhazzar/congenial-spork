@@ -1,0 +1,17 @@
+.env
+.env.local
+.env.*.local
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.venv/
+node_modules/
+dist/
+build/
+frontend/.angular/
+.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
