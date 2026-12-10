@@ -13,6 +13,7 @@ from backend.routers import (
     auth,
     bookings,
     exams,
+    knowledge,
     learning,
     proctoring,
     rooms,
@@ -107,5 +108,6 @@ app.include_router(exams.router, prefix="/api/v1")
 app.include_router(allocation.router, prefix="/api/v1")
 app.include_router(agents.router, prefix="/api/v1")
 app.include_router(learning.router, prefix="/api/v1")
+app.include_router(knowledge.router, prefix="/api/v1")
 app.include_router(proctoring.router, prefix="/api/v1")
 app.include_router(audit.router, prefix="/api/v1")
