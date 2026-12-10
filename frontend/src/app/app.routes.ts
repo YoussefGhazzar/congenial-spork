@@ -42,6 +42,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/teacher/teacher-knowledge.component').then((m) => m.TeacherKnowledgeComponent),
   },
   {
+    path: 'teacher/assistants',
+    canActivate: [authGuard, roleGuard(['teacher', 'admin'])],
+    loadComponent: () => import('./features/teacher/teacher-assistants.component').then((m) => m.TeacherAssistantsComponent),
+  },
+  {
     path: 'orchestrator',
     canActivate: [authGuard, roleGuard(['admin', 'teacher'])],
     loadComponent: () => import('./features/orchestrator/orchestrator.component').then((m) => m.OrchestratorComponent),
@@ -60,6 +65,11 @@ export const routes: Routes = [
     path: 'student/knowledge',
     canActivate: [authGuard, roleGuard(['student', 'teacher', 'admin'])],
     loadComponent: () => import('./features/student/student-knowledge.component').then((m) => m.StudentKnowledgeComponent),
+  },
+  {
+    path: 'student/tutor',
+    canActivate: [authGuard, roleGuard(['student', 'teacher', 'admin'])],
+    loadComponent: () => import('./features/student/student-tutor.component').then((m) => m.StudentTutorComponent),
   },
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: '**', redirectTo: '/login' },

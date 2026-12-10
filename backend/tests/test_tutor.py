@@ -168,8 +168,41 @@ class TestMasteryPort:
 # ---------------------------------------------------------------------------
 # API tests
 # ---------------------------------------------------------------------------
+def _build_tutor_pdf() -> bytes:
+    """Small PDF with database content (local to this suite)."""
+    from reportlab.pdfgen import canvas
+    import io
+
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer)
+    page1 = [
+        "Cles et integrales relationnelles",
+        "",
+        "Une cle etrangere reference la cle primaire d une autre table.",
+        "L integrite referentielle interdit les orphelins.",
+    ]
+    y = 800
+    for line in page1:
+        c.drawString(72, y, line)
+        y -= 20
+    c.showPage()
+    c.save()
+    return buffer.getvalue()
+
+
+def _ingest_db201(teacher_headers, db201_id) -> None:
+    """Index a document so the tutor has grounded sources (order-independent)."""
+    response = client.post(
+        f"/api/v1/knowledge/courses/{db201_id}/documents",
+        headers=teacher_headers,
+        files={"file": ("tutor-ground.pdf", _build_tutor_pdf(), "application/pdf")},
+    )
+    assert response.status_code == 201
+
+
 class TestConversationsApi:
-    def test_start_conversation_grounded_with_citations(self, student_headers, db201_id):
+    def test_start_conversation_grounded_with_citations(self, student_headers, teacher_headers, db201_id):
+        _ingest_db201(teacher_headers, db201_id)
         response = client.post(
             "/api/v1/tutor/conversations",
             json={"course_id": str(db201_id)},
