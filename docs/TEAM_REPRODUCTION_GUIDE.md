@@ -69,6 +69,22 @@ sleep 5
 pg_isready -h localhost -p 5432 -U edumind
 ```
 
+To recreate the database from scratch (drops the volume and re-applies the
+schema and the seed scripts):
+
+```bash
+bash database/reset.sh      # Linux / macOS / Git Bash
+powershell -File database/reset.ps1   # Windows PowerShell
+```
+
+The schema holds 17 base tables and 1 view since Block 2 (`agent_plans` was
+added for the orchestrator). Verify with:
+
+```bash
+docker compose exec -T postgres psql -U edumind -d edumind \
+  -c "SELECT table_type, COUNT(*) FROM information_schema.tables WHERE table_schema='public' GROUP BY table_type;"
+```
+
 ### Step 6 — Install backend dependencies
 
 ```bash

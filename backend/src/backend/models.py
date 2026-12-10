@@ -444,3 +444,44 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=now_utc
     )
+
+
+class AgentPlan(Base):
+    """An orchestration plan produced by the orchestrator.
+
+    Steps, trace and attention points are stored as JSONB because their shape
+    is stable and the plan viewer always reads them as a whole.
+    """
+
+    __tablename__ = "agent_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    request_text: Mapped[str] = mapped_column(Text, nullable=False)
+    intent: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String, nullable=False, default="awaiting_approval"
+    )
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    steps: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    trace: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    attention_points: Mapped[list] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
+    requires_human_approval: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    approval_comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=now_utc
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=now_utc
+    )

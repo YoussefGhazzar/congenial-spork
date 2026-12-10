@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     ollama_cloud_api_key: str = ""
     ollama_cloud_base_url: str = "https://ollama.com/v1"
 
+    # Cost ceilings (AC-I4: latency and cost of every model call are measured)
+    zai_price_per_mtok_usd: float = 0.50
+    ollama_price_per_mtok_usd: float = 0.0
+    llm_max_latency_ms: int = 15000
+
     # Demo / debug
     environment: str = "development"
 

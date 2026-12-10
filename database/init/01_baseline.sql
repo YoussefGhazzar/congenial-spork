@@ -358,3 +358,37 @@ BEGIN
     RETURN deleted_count;
 END;
 $$ LANGUAGE plpgsql;
+
+-- -----------------------------------------------------------------------------
+-- 12. Agent plans (orchestrator traces)
+-- ---------------------------------------------------------------------------
+-- One row per orchestration plan. The plan, its ordered steps, and the full
+-- execution trace are stored as JSONB because their shape is stable and they
+-- are read as a whole by the plan viewer.
+-- The audit_log remains the append-only journal of every state transition.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS agent_plans (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    request_text TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'awaiting_approval'
+        CHECK (status IN ('draft', 'awaiting_approval', 'approved', 'rejected',
+                          'executing', 'completed', 'failed', 'cancelled')),
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+    trace JSONB NOT NULL DEFAULT '[]'::jsonb,
+    attention_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+    requires_human_approval BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    approval_comment TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER trg_agent_plans_updated_at
+BEFORE UPDATE ON agent_plans
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE INDEX idx_agent_plans_status_created ON agent_plans(status, created_at);
+CREATE INDEX idx_agent_plans_created_by ON agent_plans(created_by);

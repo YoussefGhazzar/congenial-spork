@@ -36,12 +36,12 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 
 | ID | Req. | Layer | Test | Command / Query | Pass criteria | Status |
 |----|------|-------|------|-----------------|---------------|--------|
-| T-SCHEMA-01 | R-7.1–R-7.11 | D | 16 base tables exist; `pending_incidents` is a view. | `tests/test_db.py::test_all_spec_tables_exist` | 16 base tables + 1 view. | ✅ Block 0 |
+| T-SCHEMA-01 | R-7.1–R-7.11 | D | The 16 §7.2 tables plus `agent_plans` exist; `pending_incidents` is a view. | `tests/test_db.py::test_all_spec_tables_exist` | 17 base tables + 1 view. | ✅ Block 0 (17 since Block 2) |
 | T-SCHEMA-02 | R-7.4 | D | EXCLUDE constraint active. | `tests/test_db.py::test_room_booking_exclude_constraint_exists` | One row. | ✅ Block 0 |
 | T-SEED-01 | R-7.11 | D | 12 named demo users + roles documented. | `tests/test_db.py::test_named_user_roles` `test_demo_accounts_exist_and_have_expected_roles` | admin=1, teacher=4, student=7. | ✅ Block 0 |
 | T-SEED-02 | R-7.11 | D | Room volumes match spec. | `tests/test_db.py` / `SELECT COUNT(*) FROM rooms;` | 12. | ✅ Block 0 |
 | T-SEED-03 | R-7.11 | D | Document chunk volumes match spec. | `SELECT COUNT(*) FROM document_chunks;` | ~240. | ✅ Block 0 |
-| T-SEED-04 | R-7.11 | D | Registration volumes match spec. | `tests/test_db.py::test_total_registrations_is_180` | 180. | ✅ Block 0 |
+| T-SEED-04 | R-7.11 | D | Registration volumes match spec. | `tests/test_db.py::test_total_registrations_is_180` | 180 registrations on the three seeded exams. | ✅ Block 0 |
 | T-SEED-05 | R-7.11 | D | Total users breakdown documented. | `tests/test_db.py::test_total_users_and_generated_students` | 132 total = 12 named + 120 generated. | ✅ Block 0 |
 
 ---
@@ -96,14 +96,24 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 
 ## Feature: Orchestrator and agent plan
 
-| ID | Req. | Layer | Test | Command / Query | Pass criteria |
-|----|------|-------|------|-----------------|---------------|
-| T-ORCH-01 | R-2.14, AC-I1 | B | Natural-language intent returns ≥3 steps. | `pytest tests/test_orchestrator.py::test_intent_produces_plan` | `len(plan.steps) >= 3`. |
-| T-ORCH-02 | R-2.15 | B | Plan trace includes agent, status, duration, output. | `pytest tests/test_orchestrator.py::test_plan_trace_fields` | All fields present. |
-| T-ORCH-03 | R-2.15, AC-I2 | B | Execution without approval is rejected. | `pytest tests/test_orchestrator.py::test_unapproved_execution_fails` | 403/409, no DB writes. |
-| T-ORCH-04 | AC-I3 | B | Invalid agent output is rejected with no side effect. | `pytest tests/test_orchestrator.py::test_invalid_output_rejected` | Code `LLM_OUTPUT_INVALID`, DB unchanged. |
-| T-ORCH-05 | AC-I4 | D | LLM call latency/cost logged. | `SELECT COUNT(*) FROM audit_log WHERE action='LLM_CALL';` | ≥1 row after orchestrator call. |
-| T-ORCH-06 | F | F | Plan viewer renders steps and approve button. | `ng test --testNamePattern="PlanViewerComponent"` | Steps rendered; approve button present. |
+| ID | Req. | Layer | Test | Command / Query | Pass criteria | Status |
+|----|------|-------|------|-----------------|---------------|--------|
+| T-ORCH-01 | R-2.14, AC-I1 | B | Natural-language intent returns ≥3 steps. | `pytest tests/test_orchestrator.py::test_intent_produces_plan` | `len(plan.steps) >= 3`. | ✅ Block 2 |
+| T-ORCH-02 | R-2.15, AC-I2 | B | Plan trace includes agent, status, duration, output. | `pytest tests/test_orchestrator.py::test_plan_trace_fields` | All fields present. | ✅ Block 2 |
+| T-ORCH-03 | R-2.15, AC-I2 | B | Execution without approval is rejected. | `pytest tests/test_orchestrator.py::test_execution_without_approval_is_rejected` | 409 `PLAN_APPROVAL_REQUIRED`, no DB writes. | ✅ Block 2 |
+| T-ORCH-04 | AC-I3 | B | Invalid agent output is rejected with no side effect. | `pytest tests/test_orchestrator.py::test_invalid_agent_output_is_rejected_without_side_effect` | Code `LLM_OUTPUT_INVALID`, DB unchanged. | ✅ Block 2 |
+| T-ORCH-05 | AC-I4 | D | LLM call latency/cost logged. | `pytest tests/test_orchestrator.py::test_llm_call_latency_and_cost_are_logged` | ≥1 `LLM_CALL` row with `latency_ms` and `estimated_cost_usd`. | ✅ Block 2 |
+| T-ORCH-06 | F | F | Plan viewer renders steps and approve button. | `ng test --testNamePattern="OrchestratorComponent"` | Steps rendered; approve button present. | ✅ Block 2 |
+| T-ORCH-07 | R-2.16 | B | Correct agent selection per intent. | `pytest tests/test_orchestrator.py::test_agent_selection_for_each_intent` | Room, allocation and proctoring agents selected. | ✅ Block 2 |
+| T-ORCH-08 | R-2.16 | B | Execution respects step dependencies. | `pytest tests/test_orchestrator.py::test_execution_order_follows_dependencies` | A step never succeeds before its dependency. | ✅ Block 2 |
+| T-ORCH-09 | R-4.8 | B | A failed write step skips its dependents. | `pytest tests/test_orchestrator.py::test_failed_write_step_skips_its_dependents` | `failed` + `skipped` with `DEPENDENCY_NOT_SATISFIED`. | ✅ Block 2 |
+| T-ORCH-10 | R-10.3 | B | Approval decision is audited. | `pytest tests/test_orchestrator.py::test_approval_decision_is_audited` | `PLAN_APPROVED` / `PLAN_REJECTED` row with the comment. | ✅ Block 2 |
+| T-ORCH-11 | R-2.14 | B | Tool allowlist is enforced. | `pytest tests/test_orchestrator.py::test_tool_allowlist_rejects_unknown_tool` | `TOOL_NOT_ALLOWED` for an unknown tool or a foreign agent. | ✅ Block 2 |
+| T-ORCH-12 | AC-A5 | B | The orchestrator works offline, without API key or network. | `pytest tests/test_orchestrator.py::test_orchestrator_works_offline_without_api_keys` | Plan built with `llm_mode=offline`, no provider call. | ✅ Block 2 |
+| T-ORCH-13 | AC-T1 | B | A student cannot open a plan. | `pytest tests/test_orchestrator.py::test_student_cannot_create_a_plan` | 403 `FORBIDDEN`. | ✅ Block 2 |
+| T-ORCH-14 | AC-I2 | E2E | Plan built, approved and executed in the browser. | `npx playwright test e2e/orchestrator.spec.ts` | Status goes `awaiting_approval` → `approved` → `completed`. | ✅ Block 2 |
+| T-ORCH-15 | AC-I2 | E2E | Refusing a plan blocks every write step. | `npx playwright test e2e/orchestrator.spec.ts` | Status `rejected`, steps `rejected`, no execute button. | ✅ Block 2 |
+
 
 ---
 

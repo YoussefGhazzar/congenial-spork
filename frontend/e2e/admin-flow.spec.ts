@@ -24,8 +24,8 @@ test.describe('Admin flow', () => {
   test('exams page renders live exam data', async ({ page }) => {
     await page.goto('/admin/exams');
     await expect(page.locator('app-admin-exams h1')).toContainText('Examens et affectations');
-    const rowCount = await page.locator('app-admin-exams table tbody tr').count();
-    expect(rowCount).toBeGreaterThan(0);
+    await expect(page.locator('app-admin-exams table tbody tr').first()).toBeVisible();
+    await expect(page.locator('app-admin-exams table')).toContainText('Examen Programmation Web');
   });
 
   test('rooms filter by building works', async ({ page }) => {

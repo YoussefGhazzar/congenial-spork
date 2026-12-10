@@ -118,6 +118,53 @@ This register records the **reuse-before-build** assessment for every EduMind AI
 
 ---
 
+## Block 2 — Agentic orchestrator and plan viewer
+
+### Orchestration core
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Model adapter | REUSE | `backend/llm/client.py` (`LLMClient`) | Already handles the Z.ai / Ollama / offline switch, caching and latency measurement. The agentic layer calls it through a thin bridge instead of re-implementing a provider client. | None |
+| Deterministic offline substitute | EXTEND | `backend/llm/fallback.py` | The generic fallback answers free prompts. The orchestrator needs a *validated, domain-shaped* substitute per agent action, so each agent supplies its own deterministic output that is validated by the same schema. | None |
+| Intent routing | BUILD | Keyword router in `agents/orchestrator.py` | The spec (§5.11) names a deterministic keyword router as the fallback for the orchestrator. Routing decides which agents run, so it must stay in code, not in model output. | None |
+| Plan model and steps | BUILD | Pydantic schemas in `agents/schemas.py` | The plan, its steps and its trace need an explicit, stable shape that is validated on both sides of the API. | None |
+| Plan persistence | BUILD | New `agent_plans` table (JSONB) | §7.2 lists 16 tables and does not include plan storage; a plan is a first-class object of the orchestrator, so one extra table was added. The step trace stays in `audit_log`. | None |
+| Step execution and state machine | BUILD | `Orchestrator._run_step` | Ordering, dependency resolution, savepoint isolation and status transitions are control logic: they must not depend on a model. | None |
+| Human approval gate | BUILD | `Orchestrator.approve_plan` | The gate is the core ethical requirement of the specification. It is a state transition on the plan, audited in `audit_log`. | None |
+| Tool allowlist | BUILD | `agents/tools.py` registry | Each tool declares its allowed agents; the orchestrator refuses any other name. This is the guardrail against a model reaching arbitrary code. | None |
+
+### Specialized agents
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Agent Salles | EXTEND | `services/booking.py`, `rooms` router | The deterministic room and booking rules already existed in Block 1. The agent reuses them through tools and adds the selection strategy, the per-room justification and the motivated refusal. | None |
+| Agent Affectation | EXTEND | `services/allocation.py`, `allocation` router | The deterministic distribution was extracted from the router into a service so the agent and the API share one implementation: a plan executed by the orchestrator produces the same seating plan as a direct API call. | None |
+| Agent Surveillance | BUILD | `agents/proctoring_agent.py` | Verifies camera coverage and lists the non-biometric signals. It never produces a disciplinary conclusion; the refusal is explicit in its output schema. | None |
+| Agent Apprentissage | BUILD | `agents/learning_agent.py` | Structured course summary. The mock exam, grading and progression actions belong to the student learning loop (Block 3) and are deliberately not implemented here. | None |
+| Shared allocation service | BUILD | `backend/src/backend/services/allocation.py` | Extracts `compute_distribution` / `allocate_students` / `build_seating_plan` / `export_attendance_csv` from the Block 1 router. Behaviour is unchanged (Block 1 tests still pass). | None |
+| Shared booking service | BUILD | `backend/src/backend/services/booking.py` | Extracts the conflict detection and the EXCLUDE-constraint handling into a service with domain errors instead of HTTP exceptions. | None |
+
+### Reliability and guardrails
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Schema validation of agent outputs | REUSE | Pydantic v2 | Each action declares an output model; an answer that does not validate fails the step with `LLM_OUTPUT_INVALID` and produces no side effect. | None |
+| Plan/database consistency check | BUILD | `RoomAgent._check_consistency` | The spec (§T41) asks for the detection of a plan that does not match the real state of the database. The room agent refuses a proposal that mentions a room the tool did not return (`PLAN_INCONSISTENT`). | None |
+| Latency and cost measurement | REUSE | `settings` + `audit.log_audit` | Cost is estimated from a 4-characters-per-token heuristic and a per-provider price setting; every call is written to `audit_log` with the action `LLM_CALL`. | None |
+| Step isolation | BUILD | SQLAlchemy SAVEPOINT (`db.begin_nested`) | A failing step rolls back only its own writes; the plan, its trace and the audit log survive. | None |
+
+### Frontend plan viewer
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Plan viewer page | BUILD | Angular standalone component, Tailwind, signals | Project-specific screen: steps, agents, statuses, durations, outputs, attention points, approval and trace. | None |
+| API service | BUILD | `AgentsService` following the `RoomsService` / `ExamsService` pattern | Small, project-specific service over the new `/agents/plans` endpoints. | None |
+| Status rendering | REUSE | Tailwind classes already used by the admin pages | Same visual language as the Block 1 pages. | None |
+
+**Reuse rationale:** Block 2 reuses the entire Block 0/1 stack (models, schemas, auth, audit, LLM client, room and allocation rules). No new dependency was added. The only structural change to Block 1 code is the extraction of the booking and allocation rules into `backend/src/backend/services/`, so that the REST API and the agents share one implementation instead of duplicating the business rules.
+
+---
+
 ## Dependencies added in Block 0
 
 | Dependency | Version | License | Purpose | Compatibility |

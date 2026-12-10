@@ -75,6 +75,30 @@
 - **Scope / consequence**: Dependency recorded in `backend/pyproject.toml` and `docs/REUSE_REGISTER.md`.
 - **Date**: 2026-12-10.
 
+### 15. `agent_plans` table added to the §7.2 schema
+- **Decision**: Add one table, `agent_plans`, next to the 16 tables of §7.2. The plan, its ordered steps and its execution trace are stored as JSONB columns; `audit_log` remains the append-only journal of every state transition.
+- **Reason**: §7.2 describes a "minimal schema" and does not include plan storage, yet the orchestrator is specified with a plan that must be read, approved and executed later — including by a different operator. Storing the plan in `audit_log` alone would require replaying events to rebuild the current state and would make the plan viewer fragile.
+- **Scope / consequence**: The schema now holds 17 base tables and 1 view. `tests/test_db.py::test_all_spec_tables_exist` and `docs/ACCEPTANCE_TESTS.md` (T-SCHEMA-01) are updated accordingly. `database/reset.sh` applies the new table on a fresh volume.
+- **Date**: 2026-12-10.
+
+### 16. Deterministic intent router is authoritative for routing
+- **Decision**: The keyword router in `backend/src/backend/agents/orchestrator.py` decides which agents run. A language model may classify and justify the intent in online mode, but its label never overrides the router; a label outside the intent catalogue is rejected with `LLM_OUTPUT_INVALID`.
+- **Reason**: The specification requires that "the models propose, the code decides and records". Agent selection is a control decision, and a wrong agent sequence would execute the wrong tools.
+- **Scope / consequence**: Documented in `docs/REUSE_REGISTER.md` (Block 2). The model output is still validated and shown in the trace, so the evaluator sees the model's contribution.
+- **Date**: 2026-12-10.
+
+### 17. Business rules extracted into `backend/src/backend/services/`
+- **Decision**: Move the booking rules (`services/booking.py`) and the allocation rules (`services/allocation.py`) out of the Block 1 routers into reusable services that raise domain errors; the routers translate those errors into HTTP responses.
+- **Reason**: The orchestrator must produce exactly the same seating plan and the same conflict detection as the REST API. Duplicating the rules in the agents would have created two implementations that drift.
+- **Scope / consequence**: Behaviour is unchanged — the 48 Block 0/1 tests still pass without modification. The domain errors are mapped to the same HTTP status codes and error codes as before.
+- **Date**: 2026-12-10.
+
+### 18. Step isolation with SAVEPOINT
+- **Decision**: Each plan step runs inside a SQLAlchemy savepoint (`db.begin_nested()`). A failed step rolls back only its own writes; the plan row, its trace and the audit journal survive.
+- **Reason**: AC-I3 requires that an invalid agent output produces no side effect, while AC-I4 requires the model call to be logged even when the step fails. A full `rollback()` would discard both the plan and the audit row.
+- **Scope / consequence**: The `LLM_CALL` audit row is written by the orchestrator *after* the step, so it survives the savepoint rollback.
+- **Date**: 2026-12-10.
+
 ## How to add a decision
 
 When a new technical choice is made, append an entry with:

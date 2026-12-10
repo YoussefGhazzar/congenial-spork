@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/services/auth.service';
           <ng-container *ngIf="authService.isAuthenticated()">
             <a *ngIf="authService.hasRole('admin')" routerLink="/admin" class="hover:underline">Admin</a>
             <a *ngIf="authService.hasRole('teacher')" routerLink="/teacher" class="hover:underline">Enseignant</a>
+            <a *ngIf="authService.hasRole('admin') || authService.hasRole('teacher')" routerLink="/orchestrator" class="hover:underline">Orchestrateur</a>
             <a *ngIf="authService.hasRole('student')" routerLink="/student" class="hover:underline">Étudiant</a>
           </ng-container>
         </div>

@@ -12,7 +12,7 @@
 
 ## Pre-demo checklist (2 minutes before start)
 
-1. `docker compose up -d` in `database/` (PostgreSQL 15 up + seed loaded).
+1. `bash database/reset.sh` — recreates the volume, re-applies the schema and re-seeds a reproducible database.
 2. `cd backend && uv run uvicorn backend.main:app --reload` (or production command).
 3. `cd frontend && ng serve` (or `npm run start:demo`).
 4. Verify `.env` contains `LLM_MODE=offline`.
@@ -20,6 +20,20 @@
 6. Have the demo cheat sheet visible (next slide or printed).
 7. Projector: high-contrast mode, text ≥14 pt.
 8. No live AI API keys are required or loaded.
+
+**Optional (to show the motivated refusal live):** book the demo slot before the
+demo so the room agent reports it in the "points d'attention" panel.
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@edumind.demo","password":"demo-admin-48"}' | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+ROOM=$(curl -s http://localhost:8000/api/v1/rooms -H "Authorization: Bearer $TOKEN" \
+  | python -c "import sys,json;print([r['id'] for r in json.load(sys.stdin) if r['code']=='AMPHI-A'][0])")
+curl -s -X POST http://localhost:8000/api/v1/room-bookings \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"room_id\":\"$ROOM\",\"start_time\":\"2027-03-14T08:00:00Z\",\"end_time\":\"2027-03-14T10:00:00Z\"}"
+```
 
 ---
 
@@ -57,43 +71,57 @@ An administrator uses EduMind AI to plan an exam for 120 students. The orchestra
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
-| 0:45 | Presenter | Agent plan page | Type intent: *"Organise l'examen de Programmation Web du 15 janvier pour 120 étudiants."* | Orchestrator returns a plan with ≥3 traceable steps. |
-| 1:00 | Presenter | Plan viewer | Expand steps: (1) select rooms, (2) book rooms, (3) allocate students, (4) verify coverage. | Each step shows agent, estimated duration, attention point. |
-| 1:20 | Presenter | Plan viewer | Point out `requires_human_approval = true`. | Approve button is enabled; no DB write has happened yet. |
-| 1:35 | Presenter | Plan viewer | Click **Approve**. | Plan status changes to `executing`. |
+| 0:45 | Presenter | `/orchestrator` | The intent is pre-filled: *"Organise l'examen de manipulation de données du 14 mars pour 120 étudiants."* Click **Construire le plan**. | Orchestrator returns a plan with 6 traceable steps. |
+| 1:00 | Presenter | Plan viewer | Walk through the steps: `classer_intention` → `selectionner_plan` → `select_rooms` (room_agent) → `propose_allocation` (allocation_agent) → `verify_coverage` (proctoring_agent) → `consolidate`. | Each step shows its agent, its duration, its status and its output. |
+| 1:15 | Presenter | Plan viewer | Point at the **points d'attention** panel and the `requires_human_approval` badge. | "The agents propose; the code decides; the human disposes." |
+| 1:30 | Presenter | Plan viewer | Narration: "No write happened yet — the plan is a read-only analysis." | Plan status is `awaiting_approval`; only read-only steps have run. |
+| 1:40 | Presenter | Plan viewer | Click **Exécuter** is not available yet: approve first. | The approval buttons are the only way forward. |
 
 **Requirement hit:** R-2.14, R-2.15, AC-I1, AC-I2.
 
 ---
 
-### Minute 2:00–3:15 — Booking conflict fallback
+### Minute 2:00–3:15 — Human approval and supervised execution
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
-| 2:00 | Presenter | Plan viewer | Step 2 (`book_rooms`) turns red: 409 conflict. | Error body shows `{error: {code: "ROOM_BOOKING_CONFLICT", details: {room_id, conflicting_window}}}`. |
-| 2:15 | Presenter | Plan viewer | Narration: "The agent did not overwrite the existing booking; it stopped and explained why." | Existing booking remains untouched in DB. |
-| 2:30 | Presenter | Agent plan page | Type fallback intent: *"Planifie le même examin dans les salles alternatives."* | Orchestrator returns a new plan with different rooms. |
-| 2:50 | Presenter | Plan viewer | Approve the revised plan. | Steps turn green one by one; rooms booked. |
-| 3:05 | Presenter | Admin → room schedule | Show the newly booked slots. | Bookings appear for the chosen rooms and time window. |
+| 2:00 | Presenter | Plan viewer | Type a comment: *"Créneau validé, salle AMPHI-A retenue."* Click **Approuver le plan**. | Plan status becomes `approved`; four write steps appear, each flagged *validation requise*. |
+| 2:15 | Presenter | Plan viewer | Click **Exécuter le plan**. | The four write steps run in order: `create_exam`, `book_rooms`, `apply_allocation`, `open_sessions`. |
+| 2:35 | Presenter | Plan viewer | Point at the **Trace d'exécution** panel. | The trace lists every step with its agent and its timestamp, from `plan_created` to `plan_execution_finished`. |
+| 2:50 | Presenter | Plan viewer | Narration: "The model only wrote the justification; the room, the seats and the sessions were computed by deterministic tools." | The agent outputs show the selected room, the assigned count and the camera coverage. |
+| 3:05 | Presenter | Admin → Exams | Show the exam that was just created. | The exam exists with its registrations, its plan de salle and its sessions de surveillance. |
+
+**Requirement hit:** R-2.5, R-2.6, R-4.8, AC-E2, AC-E3, AC-I2, AC-I4.
+
+---
+
+### Minute 3:15–4:15 — Motivated refusal on a taken slot
+
+| Time | Speaker | Screen | Action | Verification |
+|------|---------|--------|--------|--------------|
+| 3:15 | Presenter | `/orchestrator` | Build a second plan on the same slot (the slot was pre-booked before the demo). | The **points d'attention** panel names the busy room and the reason: *"créneau déjà réservé"*. |
+| 3:30 | Presenter | Plan viewer | Narration: "The agent did not overwrite the existing booking; it proposed another room and explained why." | The existing booking remains untouched in the database. |
+| 3:45 | Presenter | Plan viewer | Approve and execute this second plan. | The booking step succeeds on the free room; every student still has a seat. |
+| 4:05 | Presenter | Admin → Salles | Show the booked slots. | Bookings appear for the chosen rooms and time window only. |
 
 **Requirement hit:** R-2.2, R-2.3, R-6.5, AC-S2, AC-S3, R-9.6 fallback #1.
 
 ---
 
-### Minute 3:15–4:15 — Allocation and seating plan
+### Minute 4:15–5:15 — Allocation and seating plan
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
-| 3:15 | Presenter | Exam detail page | Click **Run allocation**. | Allocation completes; stats show 120/120 assigned. |
-| 3:30 | Presenter | Seating plan | Open seating plan: room, row, seat labels. | No duplicate seats; groups optionally separated. |
-| 3:50 | Presenter | Seating plan | Click **Export attendance list (CSV)**. | CSV download contains `name, group, seat_label`. |
-| 4:05 | Presenter | CSV preview | Narration: "Every student has a unique seat; the system never leaves anyone behind." | 120 rows in CSV. |
+| 4:15 | Presenter | Admin → Examens | Open the exam created by the orchestrator and click **Affecter**. | Allocation completes; the plan de salle is displayed. |
+| 4:30 | Presenter | Seating plan | Show room by room: seat labels `AMPHI-A-001`… and the group of each student. | No duplicate seat; groups separated. |
+| 4:50 | Presenter | Seating plan | Click **CSV**. | CSV download contains `seat_label, full_name, group_label, present`. |
+| 5:05 | Presenter | CSV preview | Narration: "Every student has a unique seat; the system never leaves anyone behind." | 120 rows in CSV. |
 
 **Requirement hit:** R-2.5, R-2.6, R-6.6, AC-E2, AC-E3, AC-E4.
 
 ---
 
-### Minute 4:15–5:30 — Proctoring review
+### Minute 5:15–6:15 — Proctoring review _(Block 3 — not yet built)_
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
@@ -107,7 +135,7 @@ An administrator uses EduMind AI to plan an exam for 120 students. The orchestra
 
 ---
 
-### Minute 5:30–6:45 — Student learning loop
+### Minute 6:15–7:15 — Student learning loop _(Block 3 — not yet built)_
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
@@ -121,7 +149,7 @@ An administrator uses EduMind AI to plan an exam for 120 students. The orchestra
 
 ---
 
-### Minute 6:45–7:45 — Audit trail and ethical limits
+### Minute 7:15–7:50 — Audit trail and ethical limits
 
 | Time | Speaker | Screen | Action | Verification |
 |------|---------|--------|--------|--------------|
@@ -162,13 +190,14 @@ An administrator uses EduMind AI to plan an exam for 120 students. The orchestra
 | Minute | Segment | Fallback reserve |
 |--------|---------|------------------|
 | 0:00–0:45 | Welcome + login | — |
-| 0:45–2:00 | Orchestrator plan | — |
-| 2:00–3:15 | Booking conflict + re-plan | Fallback A |
-| 3:15–4:15 | Allocation + seating plan | Fallback B |
-| 4:15–5:30 | Proctoring review | — |
-| 5:30–6:45 | Student learning loop | — |
-| 6:45–7:45 | Audit log + ethical limits | — |
-| 7:45 | Hard stop | — |
+| 0:45–2:00 | Orchestrator: build and read the plan | — |
+| 2:00–3:15 | Human approval + supervised execution | Fallback A |
+| 3:15–4:15 | Motivated refusal on a taken slot | Fallback A |
+| 4:15–5:15 | Allocation + seating plan + CSV | Fallback B |
+| 5:15–6:15 | Proctoring review _(Block 3)_ | — |
+| 6:15–7:15 | Student learning loop _(Block 3)_ | — |
+| 7:15–7:50 | Audit trail + ethical limits | — |
+| 7:50 | Hard stop | — |
 
 If running long, cut the optional teacher segment and the session report detail. Never cut login, orchestrator, allocation, audit log, or ethical limits.
 
@@ -177,8 +206,8 @@ If running long, cut the optional teacher segment and the session report detail.
 ## Verification commands (for dry runs)
 
 ```bash
-# 1. Start stack offline
-cd database && docker compose up -d
+# 1. Start stack offline with a reproducible database
+bash database/reset.sh
 cd ../backend && uv run uvicorn backend.main:app --port 8000
 cd ../frontend && ng serve
 
@@ -188,19 +217,22 @@ curl -s http://localhost:8000/api/v1/info | grep -i offline
 # 3. Run acceptance tests
 cd backend && uv run pytest
 cd frontend && ng test --watch=false --browsers=ChromeHeadless
+cd frontend && npx playwright test
 ```
 
 ---
 
 ## Success criteria
 
-- [ ] Demo starts from a clean environment in ≤2 minutes.
+- [ ] Demo starts from a clean environment in ≤2 minutes (`database/reset.sh`).
 - [ ] No live AI API key is used.
 - [ ] All three roles log in successfully.
 - [ ] Orchestrator produces a ≥3-step plan requiring human approval.
-- [ ] Booking conflict is handled with a motivated refusal and re-plan.
+- [ ] The plan viewer shows the agent, the status, the duration and the output of every step.
+- [ ] The execution trace is readable by a human evaluator.
+- [ ] A taken slot is handled with a motivated refusal and another proposal.
 - [ ] 120 students are allocated with unique seats.
 - [ ] Proctoring incident review uses only seat labels, no biometric data.
 - [ ] Student receives course summary, mock exam, and graded feedback offline.
-- [ ] Audit log shows every business action.
+- [ ] Audit log shows every business action, including the `LLM_CALL` rows.
 - [ ] Demo finishes in exactly 8 minutes.

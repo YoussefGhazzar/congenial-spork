@@ -4,7 +4,10 @@ from backend.db import engine
 
 
 def test_all_spec_tables_exist():
-    """There are exactly 16 base tables; pending_incidents is a view, not a table."""
+    """The 16 §7.2 base tables plus `agent_plans` (Block 2).
+
+    `pending_incidents` is a view, not a table.
+    """
     expected = {
         "users",
         "rooms",
@@ -22,6 +25,7 @@ def test_all_spec_tables_exist():
         "proctoring_sessions",
         "proctoring_incidents",
         "audit_log",
+        "agent_plans",
     }
     with engine.connect() as conn:
         rows = conn.execute(
@@ -108,8 +112,25 @@ def test_demo_exam_has_120_registrations():
 
 
 def test_total_registrations_is_180():
+    """The seed registers 180 students across the three seeded exams.
+
+    Only the seeded exams are counted: the orchestrator and the end-to-end
+    tests create their own exams and registrations on top of the seed.
+    """
     with engine.connect() as conn:
-        result = conn.execute(sa.text("SELECT COUNT(*) FROM exam_registrations"))
+        result = conn.execute(
+            sa.text(
+                """
+                SELECT COUNT(*) FROM exam_registrations r
+                JOIN exams e ON e.id = r.exam_id
+                WHERE e.title IN (
+                    'Examen Programmation Web',
+                    'Examen Bases de données',
+                    'Examen Algorithmes'
+                )
+                """
+            )
+        )
         count = result.scalar()
     assert count == 180
 

@@ -1,6 +1,6 @@
-# EduMind AI — API Contract v0 (Block 1)
+# EduMind AI — API Contract v1 (Block 1 + Block 2)
 
-This document freezes the HTTP contract for the Block 1 deterministic APIs. It is derived from the actual FastAPI routers and Pydantic schemas in `backend/src/backend/routers/` and `backend/src/backend/schemas.py`.
+This document freezes the HTTP contract for the Block 1 deterministic APIs and the Block 2 agentic orchestrator. It is derived from the actual FastAPI routers and Pydantic schemas in `backend/src/backend/routers/` and `backend/src/backend/schemas.py`.
 
 Base URL: `http://localhost:8000/api/v1`
 
@@ -252,6 +252,127 @@ Export attendance CSV.
 
 ---
 
+## Agents (orchestrator)
+
+Base path `/api/v1/agents`. **Auth:** teachers and admins (`admin`, `teacher`); a student gets `FORBIDDEN`.
+
+The orchestrator turns a natural-language request into an ordered, visible plan. The analysis steps are read-only: the plan stops at `awaiting_approval` and **no business write happens before a human decision**.
+
+### POST /agents/plans
+
+Build a plan from a request.
+
+**Request:** `AgentPlanCreate`
+
+```json
+{
+  "intent": "planifier_examen",   // optional, overrides the router
+  "text": "Organise l'examen de manipulation de données du 14 mars pour 120 étudiants.",
+  "payload": {
+    "date": "2027-03-14",
+    "start_time": "08:00",
+    "duration_min": 120,
+    "student_count": 120,
+    "min_capacity": 30,
+    "camera_required": true,
+    "course_id": "DB201"
+  }
+}
+```
+
+`payload` accepts `date` + `start_time` (time of day), a full ISO `start_time`, or an explicit `end_time`. `duration_min` defaults to 90.
+
+**Response 201:** `PlanRead`
+
+```json
+{
+  "plan_id": "uuid",
+  "intent": "planifier_examen",
+  "request_text": "...",
+  "status": "awaiting_approval",
+  "steps": [
+    {
+      "id": 1,
+      "agent": "orchestrator",
+      "action": "classer_intention",
+      "description": "Classer l'intention métier et le niveau de confiance.",
+      "status": "succeeded",
+      "requires_approval": false,
+      "depends_on": [],
+      "duration_ms": 8.07,
+      "output": { "intent": "planifier_examen", "confidence": 0.95 },
+      "error": null
+    }
+  ],
+  "attention_points": ["1 salle(s) écartée(s) (S103) : pas de caméra."],
+  "requires_human_approval": true,
+  "payload": { "...": "normalised plan context" },
+  "trace": [{ "at": "2027-03-01T08:00:00+00:00", "event": "plan_created" }],
+  "llm_mode": "offline"
+}
+```
+
+Step statuses: `pending`, `running`, `succeeded`, `failed`, `awaiting_approval`, `skipped`, `rejected`, `cancelled`.
+
+Plan statuses: `draft`, `awaiting_approval`, `approved`, `rejected`, `executing`, `completed`, `failed`, `cancelled`.
+
+**Response 403:** `FORBIDDEN`
+
+### GET /agents/plans
+
+List plans, most recent first. Supports `limit` (default 50) and `offset`.
+
+**Response 200:** `{ "total": 12, "items": [PlanRead] }`
+
+### GET /agents/plans/{plan_id}
+
+Return a plan with its steps and its trace.
+
+**Response 200:** `PlanRead`
+
+**Response 404:** `PLAN_NOT_FOUND`
+
+### GET /agents/plans/{plan_id}/trace
+
+Return the execution trace of a plan.
+
+**Response 200:** `{ plan_id, intent, status, llm_mode, trace: [TraceEvent], steps: [PlanStep] }`
+
+### POST /agents/plans/{plan_id}/approval
+
+Record the human decision on a plan.
+
+**Request:** `AgentPlanApproval`
+
+```json
+{ "decision": "approve", "comment": "Plan validé pour la démonstration" }
+```
+
+`decision` is `approve` or `reject`.
+
+* `approve` — the plan becomes `approved` and the write steps are materialised
+  (`requires_approval: true`, status `pending`).
+* `reject` — the plan becomes `rejected` and the denied write steps are
+  materialised with the status `rejected` and the error `PLAN_REJECTED`.
+
+**Response 200:** `PlanRead`
+
+**Response 409:** plan not awaiting approval.
+
+### POST /agents/plans/{plan_id}/execute
+
+Execute the approved write steps in dependency order. Each step runs inside a
+savepoint: a failure rolls back only that step, marks its dependents as
+`skipped` (`DEPENDENCY_NOT_SATISFIED`) and sets the plan to `failed`.
+
+**Response 200:** `PlanRead`
+
+**Response 409:** `PLAN_APPROVAL_REQUIRED` — the plan has not been approved by a human.
+
+**Response 409:** `PLAN_NOT_EXECUTABLE` — the plan is not in the `approved` state.
+
+---
+
 ## Status codes summary
 
 | Code | Routes | Meaning |
@@ -269,3 +390,10 @@ Export attendance CSV.
 | `ALREADY_REGISTERED` | POST /exams/{id}/registrations | All provided students already registered |
 | `NO_REGISTRATIONS` | POST /exams/{id}/allocations | Exam has no registrations |
 | `CAPACITY_EXCEEDED` | POST /exams/{id}/allocations | Insufficient room capacity |
+| `PLAN_NOT_FOUND` | GET/POST /agents/plans/* | Unknown plan |
+| `PLAN_APPROVAL_REQUIRED` | POST /agents/plans/{id}/execute | The plan has not been approved by a human |
+| `PLAN_NOT_EXECUTABLE` | POST /agents/plans/{id}/execute | The plan is not in the `approved` state |
+| `LLM_OUTPUT_INVALID` | step of a plan | Agent output does not match the schema; the step fails with no side effect |
+| `LLM_UNAVAILABLE` | step of a plan | The provider is unreachable; the deterministic substitute is used and the trace says so |
+| `PLAN_INCONSISTENT` | step of a plan | The proposed plan does not match the real state of the database |
+| `DEPENDENCY_NOT_SATISFIED` | step of a plan | A dependency of the step did not succeed |

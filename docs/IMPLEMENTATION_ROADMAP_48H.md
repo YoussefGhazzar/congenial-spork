@@ -95,7 +95,7 @@ schema + seed (H0–H4)
 
 | Check | Evidence |
 |-------|----------|
-| Schema matches §7.2 | `psql` \dt shows 16 tables; EXCLUDE constraint active |
+| Schema matches §7.2 | `psql` \dt shows 16 tables (17 since Block 2, which adds `agent_plans`); EXCLUDE constraint active |
 | Seed loads with spec volumes | `docker compose up` exits 0; counts match |
 | Login returns signed JWT | pytest passes |
 | Role guards enforce access | RBAC tests pass |

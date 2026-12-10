@@ -29,6 +29,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/teacher/teacher-dashboard.component').then((m) => m.TeacherDashboardComponent),
   },
   {
+    path: 'orchestrator',
+    canActivate: [authGuard, roleGuard(['admin', 'teacher'])],
+    loadComponent: () => import('./features/orchestrator/orchestrator.component').then((m) => m.OrchestratorComponent),
+  },
+  {
     path: 'student',
     canActivate: [authGuard, roleGuard(['student', 'teacher', 'admin'])],
     loadComponent: () => import('./features/student/student-dashboard.component').then((m) => m.StudentDashboardComponent),

@@ -106,8 +106,71 @@ Each member fills in their column in `SCORECARD.csv` and adds notes below.
 | Reuse register | OK | Block 1 entries recorded |
 
 - **Remaining blockers for demo:**
-  1. Orchestrator + plan viewer.
+  1. Orchestrator + plan viewer. → delivered in Block 2.
   2. Proctoring review console.
   3. Student learning loop UI.
   4. Single-command startup script and 8-minute rehearsal.
 - **Next action:** begin Block 2 (H13–H20): agentic orchestrator and plan viewer.
+
+---
+
+## Block 1 handoff verification (start of Block 2)
+
+Performed before any Block 2 change, on commit `080ab5e` (branch `feat/m1-block1-core-apis`).
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Git branch / commit / working tree | OK | `feat/m1-block1-core-apis` @ `080ab5e`, clean working tree |
+| Migration / schema consistency | OK | 16 §7.2 tables + 1 view; ORM models match `information_schema` |
+| Booking conflict under concurrency | OK | `tests/test_bookings.py::test_concurrent_bookings_one_wins` — exactly one 201, one 409; `no_overlapping_booking` EXCLUDE constraint present |
+| Allocation — capacity | OK | `alloc_over_capacity` = 0 |
+| Allocation — duplicate assignments | OK | `dup_seats` = 0 (unique on `exam_id, room_id, seat_label`) |
+| Allocation — registration eligibility | OK | `orphan_allocations` = 0 (every allocation matches a registration of the same exam) |
+| Allocation — role eligibility | OK | `alloc_for_nonstudent` = 0 |
+| Seating plan consistency | OK | `tests/test_allocation.py::test_seating_plan` — seats sum = allocated students |
+| RBAC on sensitive routes | OK | admin/teacher/student probe: `/users` 200/403/403, `/exams` 200 (teacher) / 403 (student), `POST /room-bookings` 403 (student), anonymous 401 |
+| Audit coverage of sensitive writes | OK | `audit_log` contains `BOOKING_CREATED`, `EXAM_CREATED`, `STUDENTS_REGISTERED`, `ALLOCATION_CREATED`; no router exposes an update/delete on `audit_log` |
+| Playwright count vs reported scenarios | Explained | 3 test cases, 4 reported scenarios |
+
+**Explanation of the Playwright discrepancy.** The Block 1 handoff reported "3 passed" while listing four scenarios (login, room list, exam list, building filter). The login is a `beforeEach` fixture, not a test case: it is executed before each of the three cases and asserts that the session reaches `/admin`. `npx playwright test --list` confirms `Total: 3 tests in 1 file`. The four scenarios are therefore covered by three test cases, with the login exercised three times. No defect.
+
+**Conclusion:** no critical regression in the Block 1 baseline. Block 2 started from a sound base.
+
+---
+
+## Block 2 — Agentic orchestrator and plan viewer
+
+- **Status:** complete on branch `feat/m1-block2-orchestrator`
+- **Completed:**
+  - Orchestrator: deterministic intent router, agent selection, ordered plan, supervised execution, dependency resolution, savepoint isolation, full execution trace.
+  - Four specialized agents with explicit responsibilities and validated outputs: `room_agent`, `allocation_agent`, `proctoring_agent`, `learning_agent`.
+  - Human approval gate: the plan stops at `awaiting_approval`; write steps are materialised only after an explicit human decision, and a refusal materialises the denied steps as `rejected`.
+  - Tool allowlist: 12 deterministic tools, each declaring the agents allowed to call it.
+  - Guardrails: schema validation of every agent output (`LLM_OUTPUT_INVALID`), plan/database consistency check (`PLAN_INCONSISTENT`), motivated refusal of a conflicting booking, explicit refusal of any disciplinary conclusion by the proctoring agent.
+  - Latency and cost of every model call measured and written to `audit_log` (`LLM_CALL`).
+  - Angular plan viewer at `/orchestrator`: request form, ordered steps with agent/status/duration/output, attention points, approval and execution actions, execution trace.
+  - `agent_plans` table added to the schema (17 tables + 1 view); `database/reset.sh` recreates a reproducible demo database.
+  - Block 1 booking and allocation rules extracted into `backend/src/backend/services/` so the REST API and the agents share one implementation (behaviour unchanged — the 48 Block 0/1 tests still pass).
+- **Cross-cutting tests:**
+
+| Test | Result | Evidence |
+|------|--------|----------|
+| Backend tests | OK | `uv run pytest` — 70 passed (48 Block 0/1 + 22 Block 2) |
+| Frontend unit tests | OK | `npx ng test --watch=false --browsers=ChromeHeadless` — 13 passed |
+| Frontend build | OK | `npx ng build` succeeded |
+| Playwright E2E | OK | `npx playwright test` — 5 passed (3 Block 1 + 2 Block 2) |
+| Browser verification | OK | `frontend/gui-test-screenshots/orchestrator-{1..4}-*.png` (request, plan, approved, completed) |
+| API contract | OK | `docs/api-contract.md` v1 matches the actual endpoints |
+| Reuse register | OK | Block 2 entries recorded, no new dependency |
+| Offline operation | OK | `test_orchestrator_works_offline_without_api_keys` — `LLMClient._call_provider` is patched to fail; the plan is still built |
+
+- **Known limitations:**
+  1. The learning agent implements `summarize_course` only; the mock exam, grading and progression actions belong to the student learning loop (Block 3).
+  2. The plan viewer does not poll: the trace is refreshed by reloading the plan.
+  3. The cost figure is an estimate (4 characters per token) and not a billing statement.
+  4. The `agent_plans` table is an addition to the §7.2 schema; it is documented in `docs/DECISIONS.md`.
+- **Remaining blockers for demo:**
+  1. Proctoring review console.
+  2. Student learning loop UI.
+  3. Single-command startup script and 8-minute rehearsal.
+- **Next action:** Block 3 — proctoring review console and student learning loop.

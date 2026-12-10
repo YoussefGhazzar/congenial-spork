@@ -1,7 +1,7 @@
 """Pydantic request/response schemas."""
 import uuid
 from datetime import datetime, time, date
-from typing import Optional, List
+from typing import Optional, List, Literal
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
@@ -185,6 +185,20 @@ class AllocationRead(BaseModel):
     seat_label: str
     group_label: Optional[str] = None
     full_name: str
+
+
+# -----------------------------------------------------------------------------
+# Agent plans (orchestrator)
+# -----------------------------------------------------------------------------
+class AgentPlanCreate(BaseModel):
+    intent: Optional[str] = None
+    text: str
+    payload: dict = {}
+
+
+class AgentPlanApproval(BaseModel):
+    decision: Literal["approve", "reject"]
+    comment: Optional[str] = None
 
 
 # -----------------------------------------------------------------------------
