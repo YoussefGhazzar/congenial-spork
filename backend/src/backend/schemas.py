@@ -400,3 +400,35 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+# -----------------------------------------------------------------------------
+# Tutor (M2): conversations, messages, assistants
+# -----------------------------------------------------------------------------
+class TutorConversationCreate(BaseModel):
+    course_id: uuid.UUID
+    assistant_id: Optional[uuid.UUID] = None
+
+
+class TutorMessageCreate(BaseModel):
+    text: str = Field(min_length=1)
+
+
+class AssistantCreate(BaseModel):
+    course_id: uuid.UUID
+    name: str = Field(min_length=1, max_length=120)
+    description: Optional[str] = None
+    difficulty_level: Literal["beginner", "intermediate", "advanced"] = "intermediate"
+    teaching_instructions: Optional[str] = None
+    allowed_capabilities: List[str] = ["explain", "socratic"]
+    socratic_mode: bool = True
+
+
+class AssistantUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    description: Optional[str] = None
+    difficulty_level: Optional[Literal["beginner", "intermediate", "advanced"]] = None
+    teaching_instructions: Optional[str] = None
+    allowed_capabilities: Optional[List[str]] = None
+    socratic_mode: Optional[bool] = None
+    active: Optional[bool] = None

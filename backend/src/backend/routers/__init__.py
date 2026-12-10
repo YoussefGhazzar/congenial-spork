@@ -10,6 +10,7 @@ from backend.routers import (
     learning,
     proctoring,
     rooms,
+    tutor,
     users,
 )
 
@@ -24,5 +25,6 @@ __all__ = [
     "learning",
     "proctoring",
     "rooms",
+    "tutor",
     "users",
 ]
