@@ -15,3 +15,9 @@ frontend/.angular/
 .idea/
 .DS_Store
 Thumbs.db
+.playwright-mcp/
+test_mcp_*.py
+update_providers.py
+seq_out.txt
+playwright_test.txt
+_plan_extract.md
