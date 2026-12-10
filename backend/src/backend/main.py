@@ -9,6 +9,7 @@ from backend.config import settings
 from backend.routers import (
     agents,
     allocation,
+    analytics,
     audit,
     auth,
     bookings,
@@ -113,3 +114,4 @@ app.include_router(knowledge.router, prefix="/api/v1")
 app.include_router(proctoring.router, prefix="/api/v1")
 app.include_router(audit.router, prefix="/api/v1")
 app.include_router(tutor.router, prefix="/api/v1")
+app.include_router(analytics.router, prefix="/api/v1")

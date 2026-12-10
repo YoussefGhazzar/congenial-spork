@@ -1,6 +1,7 @@
 """EduMind AI API routers."""
 from backend.routers import (
     agents,
+    analytics,
     allocation,
     audit,
     auth,
@@ -17,6 +18,7 @@ from backend.routers import (
 __all__ = [
     "agents",
     "allocation",
+    "analytics",
     "audit",
     "auth",
     "bookings",

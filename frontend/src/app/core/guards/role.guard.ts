@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 
 export const roleGuard = (
-  allowedRoles: Array<'admin' | 'teacher' | 'student'>
+  allowedRoles: Array<'admin' | 'teacher' | 'student' | 'supervisor'>
 ): CanActivateFn => {
   return () => {
     const authService = inject(AuthService);

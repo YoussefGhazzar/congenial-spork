@@ -51,7 +51,7 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
-  hasRole(expected: 'admin' | 'teacher' | 'student'): boolean {
+  hasRole(expected: 'admin' | 'teacher' | 'student' | 'supervisor'): boolean {
     return this._user()?.role === expected;
   }
 

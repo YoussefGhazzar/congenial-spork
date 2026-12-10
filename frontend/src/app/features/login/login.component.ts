@@ -98,6 +98,8 @@ export class LoginComponent {
         return '/teacher';
       case 'student':
         return '/student';
+      case 'supervisor':
+        return '/supervisor';
       default:
         return '/login';
     }

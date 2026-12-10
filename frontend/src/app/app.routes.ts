@@ -32,6 +32,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'supervisor',
+    canActivate: [authGuard, roleGuard(['supervisor', 'admin'])],
+    loadComponent: () => import('./features/supervisor/supervisor-dashboard.component').then((m) => m.SupervisorDashboardComponent),
+  },
+  {
     path: 'teacher',
     canActivate: [authGuard, roleGuard(['teacher', 'admin'])],
     loadComponent: () => import('./features/teacher/teacher-dashboard.component').then((m) => m.TeacherDashboardComponent),

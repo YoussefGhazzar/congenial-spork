@@ -80,7 +80,8 @@ def test_named_user_roles():
 
 
 def test_total_users_and_generated_students():
-    """132 total users = 12 named + 120 generated students."""
+    """132 base users (12 named + 120 generated) + the supervisor account
+    added by migration 03b/04 (institution oversight role)."""
     with engine.connect() as conn:
         total = conn.execute(sa.text("SELECT COUNT(*) FROM users")).scalar()
         generated = conn.execute(
@@ -89,9 +90,9 @@ def test_total_users_and_generated_students():
         named = conn.execute(
             sa.text(r"SELECT COUNT(*) FROM users WHERE email !~ '^s[0-9]{3}@edumind\.demo$'")
         ).scalar()
-    assert total == 132
+    assert total == 133  # 132 seed + supervisor@edumind.demo
     assert generated == 120
-    assert named == 12
+    assert named == 13
 
 
 def test_demo_accounts_exist_and_have_expected_roles():
