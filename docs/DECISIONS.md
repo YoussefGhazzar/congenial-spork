@@ -135,3 +135,18 @@ When a new technical choice is made, append an entry with:
 - **Decision**: `scripts/start-demo.sh` and `database/reset.sh` use Docker when present, and otherwise fall back to a user-space PostgreSQL 15 (pip `pgserver` or `postgresql-binaries`), applying the same schema + seed idempotently. A `uuid_generate_v4()` SQL shim over `gen_random_uuid()` avoids the `libossp-uuid` system dependency.
 - **Reason**: AC-T2 requires a single-command startup that does not depend on Docker Desktop being installed or running on the jury machine.
 - **Date**: 2026-12-10.
+
+### 19. Reuse-before-build through direct porting (M0–M4)
+- **Decision**: integrate RAGFlow's mergeGeneralUnits (Apache-2.0), kotaemon's hybrid VectorRetrieval (Apache-2.0), OpenTutor's Socratic FSM + FSRS (MIT) and DeepTutor's compute_mastery (Apache-2.0) by direct code extraction with attribution; GPL projects (LAMB, Moodle LA) and the unlicensed AI-Proctor were re-implemented behaviourally to avoid license contamination.
+- **Reason**: the mission mandates reusing real source code; permissive licenses allow verbatim adaptation, copyleft projects do not.
+- **Date**: 2026-12-10.
+
+### 20. Knowledge engine on PG15 arrays, not pgvector
+- **Decision**: embeddings stored as DOUBLE PRECISION[] with Python cosine similarity over course-scoped candidates.
+- **Reason**: pgvector is unavailable in the target environment; course-level isolation bounds the candidate set to a size where in-Python scoring is adequate. Documented limitation.
+- **Date**: 2026-12-10.
+
+### 21. Video indicators are non-biometric by construction
+- **Decision**: recorded-video analysis uses optical-flow global-shift detection and MOG2 background-subtraction presence detection only; no face, landmark or biometric API appears (asserted in tests); every detection becomes a pending human-review incident with a VID-clock label, never an identity or verdict.
+- **Reason**: spec §10 ethical guardrails; origin project declares no license, so its behaviour was re-implemented.
+- **Date**: 2026-12-10.

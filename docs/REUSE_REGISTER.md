@@ -238,3 +238,18 @@ When implementing a new feature:
 | Proctoring console UI | BUILD | existing filter-form + table patterns | Review form with mandatory comment; no identity columns rendered. | None |
 | Audit viewer UI | BUILD | existing table + select filter patterns | Append-only notice surfaced. | None |
 | Non-Docker startup | INTEGRATE | pip `pgserver` / `postgresql-binaries` + `pg_ctl` | AC-T2 without Docker Desktop; same schema/seed scripts reused. | None (environment tooling) |
+
+---
+
+## Integration milestones M1–M4 (open-source reuse)
+
+| Capability | Source project & license | Reused code unit | Destination | Nature |
+|---|---|---|---|---|
+| Document chunking | RAGFlow (Apache-2.0) | mergeGeneralUnits*/mergeGeneralChunk (Go) | knowledge/rag_chunker.py | Direct port |
+| Hybrid retrieval | kotaemon (Apache-2.0) | VectorRetrieval.run("hybrid") | knowledge/retrieval.py | Adapted port (+BM25, RRF, course scoping) |
+| Socratic tutoring FSM | OpenTutor (MIT) | SocraticEngine + transitions + directives | tutoring/socratic_engine.py | Direct port |
+| Spaced repetition | OpenTutor (MIT) | FSRS-5/6 scheduler + urgency | tutoring/fsrs.py | Direct port |
+| Mastery scoring | DeepTutor (Apache-2.0) | compute_mastery | tutoring/mastery.py | Direct port |
+| Teacher assistants | LAMB (GPL-3.0) | ScenarioStore semantics | tutoring/assistants.py | Behavioural re-implementation |
+| Learning analytics | Moodle LA (GPL-3.0+) | quiz aggregation + privacy threshold | analytics/service.py | Behavioural re-implementation |
+| Video indicators | AI-Proctor (no license) | optical-flow + EventTracker patterns | video/detectors.py | Behavioural re-implementation |
