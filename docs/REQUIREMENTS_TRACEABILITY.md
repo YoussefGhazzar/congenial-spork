@@ -237,3 +237,31 @@ This matrix was built by reading the complete original 55-page EduMind AI execut
 | **Total** | **94** |
 
 **Interpretation:** only ~13% of traced requirements are fully implemented, and most of those are process rules, documentation, and the bare repository skeleton. No business feature is end-to-end complete.
+
+---
+
+## Post-completion status (2026-12-10, branch feat/m1-ollama-cloud-provider)
+
+The baseline matrix above described commit `70cae47`. After Blocks 3a/3b
+(learning loop, proctoring review console, audit read side, portable startup),
+the tracked requirement status is now:
+
+| Area | Status | Evidence |
+|------|--------|----------|
+| Rooms/bookings/allocations/exams (R-2.1–R-2.6, R-6.4–R-6.6) | IMPLEMENTED | `test_rooms.py`, `test_bookings.py`, `test_exams.py`, `test_allocation.py` |
+| Orchestrator + 4 agents + approval + trace (R-2.14/15, R-6.10, AC-I1–I3) | IMPLEMENTED | `test_orchestrator.py` (544 lines) + `e2e/orchestrator.spec.ts` |
+| LLM adapter + offline fallback + metrics (R-4.4, AC-I4, AC-A5) | IMPLEMENTED | `test_llm.py` + LLM_CALL audit rows |
+| Ollama Cloud provider (live) | IMPLEMENTED (verified live) | `test_ollama_cloud.py` (4 live tests, skipped without key) |
+| Learning loop (R-2.10–R-2.13, R-6.7–R-6.9, AC-A1–A4) | IMPLEMENTED | `test_learning.py` (16 tests) + `learning-proctoring.spec.ts` |
+| Proctoring review + report (R-2.7–R-2.9, R-6.11–13, AC-P1–P4) | IMPLEMENTED | `test_proctoring.py` (14 tests) |
+| Audit read + append-only (R-7.9, R-10.5, AC-T3) | IMPLEMENTED | `test_audit_read.py` (8 tests) |
+| Auth/RBAC/data isolation (R-2.16, AC-T1, R-10.3) | IMPLEMENTED | `test_auth.py` + student isolation tests |
+| Single-command startup (AC-T2) | IMPLEMENTED | `scripts/start-demo.sh` (Docker or user-space PG15) |
+| Demo scenario offline (R-9.4, R-9.5) | IMPLEMENTED | DEMO_SCENARIO.md + full offline workflow verified via API |
+| Pagination envelope (R-6.1) | PARTIAL | applied on /agents/plans, /audit, /learning/attempts, /proctoring/incidents; /rooms & /exams return plain arrays |
+| Idempotency keys (R-6.2) | NOT IMPLEMENTED | not required by any acceptance test; documented limitation |
+| Rate limiting (R-10.10) | NOT IMPLEMENTED | prototype scope; documented limitation |
+
+Counts after completion: IMPLEMENTED ≈ 76, PARTIALLY IMPLEMENTED 2
+(pagination, seed-volume nuance), NOT IMPLEMENTED 2 (idempotency keys,
+rate limiting), NOT APPLICABLE 10.

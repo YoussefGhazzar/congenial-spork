@@ -236,3 +236,30 @@ cd frontend && npx playwright test
 - [ ] Student receives course summary, mock exam, and graded feedback offline.
 - [ ] Audit log shows every business action, including the `LLM_CALL` rows.
 - [ ] Demo finishes in exactly 8 minutes.
+
+---
+
+## Update 2026-12-10 — proctoring and learning segments are now built
+
+Minute 5:15–6:15 (proctoring) and 6:15–7:15 (learning) are no longer
+"Block 3 — not yet built":
+
+- Proctoring review console: `/admin/proctoring` — queue of pending
+  incidents (seat labels only), review form with mandatory comment,
+  session report aggregated by type/room without PII.
+- Student learning loop: `/student` — course summary (source-grounded),
+  mock exam generation (10 questions, blueprint respected), deterministic
+  grading with per-question justification, weaknesses, recommendation,
+  progress bars.
+- Audit log viewer: `/admin/audit` — the final demo segment, filterable by
+  action, append-only.
+
+Start everything with one command (Docker or user-space PostgreSQL):
+
+```bash
+bash scripts/start-demo.sh
+```
+
+Verified end-to-end offline: plan → approve → execute → allocation →
+proctoring review → student summary → mock exam → grading → progress →
+audit trail (11 Playwright E2E + 113 backend tests green).

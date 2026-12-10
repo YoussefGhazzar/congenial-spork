@@ -119,3 +119,19 @@ When a new technical choice is made, append an entry with:
 - Reason
 - Scope / consequence
 - Date and author (optional)
+
+### 16. Learning loop made deterministic before being agentic
+- **Decision**: the learning services (summary, mock-exam generation, grading, progress) are deterministic Python code grounded in the seeded `documents`, `past_exams` and `skill_scores` tables; the `LearningAgent` wraps them for narrative reformulation only.
+- **Reason**: spec §2.3 — "models propose, code decides". Grading must be exact and reproducible offline (AC-A5), and mock exams must respect the blueprint counts deterministically (AC-A2).
+- **Scope / consequence**: `services/learning.py` is the single implementation used by both the REST router and the agent; question generation draws first from the past-exam bank, then from a fixed deterministic pool.
+- **Date**: 2026-12-10.
+
+### 17. Proctoring review is the only decision surface
+- **Decision**: the proctoring API exposes exactly one decision route — `PATCH /proctoring/incidents/{id}` accepting only `confirmed`/`dismissed` with a mandatory comment. No route can sanction, score or disqualify a student, and the audit journal has GET-only routes.
+- **Reason**: spec §10.1/AC-P3 — the system observes and signals; it never condemns. Enforced in tests (`test_proctoring.py::TestNoSanctionRoute`, `test_audit_read.py::TestAppendOnly`).
+- **Date**: 2026-12-10.
+
+### 18. Non-Docker demo path via user-space PostgreSQL
+- **Decision**: `scripts/start-demo.sh` and `database/reset.sh` use Docker when present, and otherwise fall back to a user-space PostgreSQL 15 (pip `pgserver` or `postgresql-binaries`), applying the same schema + seed idempotently. A `uuid_generate_v4()` SQL shim over `gen_random_uuid()` avoids the `libossp-uuid` system dependency.
+- **Reason**: AC-T2 requires a single-command startup that does not depend on Docker Desktop being installed or running on the jury machine.
+- **Date**: 2026-12-10.

@@ -219,3 +219,22 @@ When implementing a new feature:
 3. Add a row to the relevant block table.
 4. If a dependency is added, record name, version, license, purpose, and compatibility.
 5. If custom code is created, explain why existing solutions were unsuitable.
+
+---
+
+## Block 3 — Learning loop, proctoring review, audit read side
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Learning domain service | BUILD | `backend/services/allocation.py` pattern | Reuses the service-layer convention: deterministic core shared by REST + agent. | None |
+| Summary grounding | REUSE | seeded `documents`/`document_chunks` tables + `tool_get_course_context` | Source-grounded summaries are a spec requirement (§6.5); no new storage needed. | None |
+| Mock-exam generation | BUILD | seeded `past_exams.questions_json` bank | Blueprint counts must be deterministic; bank-first then deterministic pool. | None |
+| Grading engine | BUILD | — | Exact MCQ key match + keyword-coverage scoring with per-question justification (AC-A3); no library fits. | None |
+| Progress analysis | REUSE | `skill_scores` table from §7.2 schema | Spec-designed storage; computed weakness thresholds in code. | None |
+| Proctoring review API | BUILD | seeded `proctoring_incidents`/`proctoring_sessions` | Only decision route: PATCH confirmed/dismissed + comment; privacy rules enforced in tests. | None |
+| Session report aggregation | REUSE | SQLAlchemy `func.count` + joins | Standard aggregation; no PII in payload. | None |
+| Audit read API | REUSE | `AuditLog` model + `log_audit` writer | Read side only: GET routes, pagination, action filter. | None |
+| Frontend learning UI | BUILD | existing Tailwind card/table patterns, `HttpClient` services, role guards | Consistent with admin pages; signal-based state like other components. | None |
+| Proctoring console UI | BUILD | existing filter-form + table patterns | Review form with mandatory comment; no identity columns rendered. | None |
+| Audit viewer UI | BUILD | existing table + select filter patterns | Append-only notice surfaced. | None |
+| Non-Docker startup | INTEGRATE | pip `pgserver` / `postgresql-binaries` + `pg_ctl` | AC-T2 without Docker Desktop; same schema/seed scripts reused. | None (environment tooling) |
