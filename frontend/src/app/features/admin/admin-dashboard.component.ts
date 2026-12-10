@@ -1,4 +1,4 @@
-/* Admin dashboard shell with links to Block 1 management pages. */
+/* Admin dashboard shell with links to the management pages. */
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -15,7 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
         Bienvenue {{ user()?.full_name }} — rôle : {{ user()?.role }}
       </p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <a routerLink="/admin/rooms" class="bg-white rounded shadow p-4 hover:shadow-md transition">
           <h2 class="font-semibold mb-2 text-blue-700">Salles</h2>
           <p class="text-sm text-slate-600">Consulter les salles, filtrer par bâtiment/capacité et vérifier la disponibilité.</p>
@@ -26,9 +26,19 @@ import { AuthService } from '../../core/services/auth.service';
           <p class="text-sm text-slate-600">Créer des examens, affecter les étudiants, afficher le plan de salle et exporter le CSV.</p>
         </a>
 
-        <a routerLink="/admin" class="bg-white rounded shadow p-4 hover:shadow-md transition">
+        <a routerLink="/admin/proctoring" class="bg-white rounded shadow p-4 hover:shadow-md transition">
           <h2 class="font-semibold mb-2 text-blue-700">Surveillance</h2>
-          <p class="text-sm text-slate-600">Consulter la file d'incidents (à venir).</p>
+          <p class="text-sm text-slate-600">Examiner la file d'incidents non biométriques et rendre la décision humaine.</p>
+        </a>
+
+        <a routerLink="/admin/audit" class="bg-white rounded shadow p-4 hover:shadow-md transition">
+          <h2 class="font-semibold mb-2 text-blue-700">Journal d'audit</h2>
+          <p class="text-sm text-slate-600">Vérifier la trace complète des actions métier, en ajout seul.</p>
+        </a>
+
+        <a routerLink="/orchestrator" class="bg-white rounded shadow p-4 hover:shadow-md transition md:col-span-2 lg:col-span-2 border-l-4 border-blue-500">
+          <h2 class="font-semibold mb-2 text-blue-700">Orchestrateur</h2>
+          <p class="text-sm text-slate-600">Planifier un examen en langage naturel : plan visible, validation humaine, exécution tracée.</p>
         </a>
       </div>
 

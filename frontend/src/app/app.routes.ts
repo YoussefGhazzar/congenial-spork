@@ -21,6 +21,14 @@ export const routes: Routes = [
         path: 'exams',
         loadComponent: () => import('./features/admin/admin-exams.component').then((m) => m.AdminExamsComponent),
       },
+      {
+        path: 'audit',
+        loadComponent: () => import('./features/admin/admin-audit.component').then((m) => m.AdminAuditComponent),
+      },
+      {
+        path: 'proctoring',
+        loadComponent: () => import('./features/proctoring/proctoring-console.component').then((m) => m.ProctoringConsoleComponent),
+      },
     ],
   },
   {
@@ -32,6 +40,11 @@ export const routes: Routes = [
     path: 'orchestrator',
     canActivate: [authGuard, roleGuard(['admin', 'teacher'])],
     loadComponent: () => import('./features/orchestrator/orchestrator.component').then((m) => m.OrchestratorComponent),
+  },
+  {
+    path: 'proctoring',
+    canActivate: [authGuard, roleGuard(['admin', 'teacher'])],
+    loadComponent: () => import('./features/proctoring/proctoring-console.component').then((m) => m.ProctoringConsoleComponent),
   },
   {
     path: 'student',
