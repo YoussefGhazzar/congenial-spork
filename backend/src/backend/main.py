@@ -20,6 +20,7 @@ from backend.routers import (
     rooms,
     tutor,
     users,
+    video,
 )
 
 
@@ -115,3 +116,4 @@ app.include_router(proctoring.router, prefix="/api/v1")
 app.include_router(audit.router, prefix="/api/v1")
 app.include_router(tutor.router, prefix="/api/v1")
 app.include_router(analytics.router, prefix="/api/v1")
+app.include_router(video.router, prefix="/api/v1")

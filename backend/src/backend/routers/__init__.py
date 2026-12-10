@@ -13,6 +13,7 @@ from backend.routers import (
     rooms,
     tutor,
     users,
+    video,
 )
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "rooms",
     "tutor",
     "users",
+    "video",
 ]
