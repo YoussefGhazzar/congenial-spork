@@ -28,6 +28,7 @@
 |------|--------|
 | Backend `/api/v1/health` | OK |
 | Backend `/api/v1/info` | OK |
+| Backend `uv run pytest` | 2 passed |
 | Frontend `ng build` | OK |
 | Frontend `ng serve` on `http://127.0.0.1:4200` | OK |
 | PostgreSQL container accepts connections | OK |

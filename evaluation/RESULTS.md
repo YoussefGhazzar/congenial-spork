@@ -33,6 +33,7 @@ Each member fills in their column in `SCORECARD.csv` and adds notes below.
 |------|--------|----------|
 | Frontend builds | OK | `ng build` succeeded |
 | Backend starts | OK | `/api/v1/health` returned ok |
+| Backend tests | OK | `uv run pytest` — 2 passed |
 | Database connects | OK | `pg_isready` accepting connections |
 | MCP servers work | OK | All five tool-tested |
 | Z.ai live request | Pending | Waiting for API key |
