@@ -55,6 +55,47 @@ def student_headers():
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
+def _pending_incident(admin_headers) -> dict:
+    """Return a pending incident, creating a fresh one when the queue is drained."""
+    response = client.get(
+        "/api/v1/proctoring/incidents?status=pending",
+        headers=admin_headers,
+    )
+    assert response.status_code == 200
+    items = response.json()["items"]
+    if items:
+        return items[0]
+
+    # All seeded incidents reviewed during this run: create a fresh pending one.
+    db = _db()
+    try:
+        exam = db.query(Exam).filter(Exam.title == "Examen Programmation Web").first()
+        session = (
+            db.query(ProctoringSession)
+            .filter(ProctoringSession.exam_id == exam.id)
+            .first()
+        )
+        from datetime import datetime, timezone
+        incident = ProctoringIncident(
+            session_id=session.id,
+            type="second_presence",
+            severity="medium",
+            confidence=0.6,
+            clip_ref="clip-test.mp4",
+            seat_label="AMPHI-A-99",
+            status="pending",
+        )
+        db.add(incident)
+        db.commit()
+        db.refresh(incident)
+        return {
+            "id": str(incident.id),
+            "status": "pending",
+        }
+    finally:
+        db.close()
+
+
 @pytest.fixture
 def exam_id() -> uuid.UUID:
     db = _db()
@@ -89,6 +130,8 @@ class TestIncidentQueue:
                 assert forbidden not in item
 
     def test_filter_by_status_and_exam(self, admin_headers, exam_id):
+        # Guarantee at least one pending incident exists for this exam.
+        _pending_incident(admin_headers)
         response = client.get(
             f"/api/v1/proctoring/incidents?status=pending&exam_id={exam_id}",
             headers=admin_headers,
@@ -116,18 +159,9 @@ class TestIncidentQueue:
 # Human review (AC-P2)
 # ---------------------------------------------------------------------------
 class TestHumanReview:
-    def _pending_incident(self, admin_headers) -> dict:
-        response = client.get(
-            "/api/v1/proctoring/incidents?status=pending",
-            headers=admin_headers,
-        )
-        assert response.status_code == 200
-        items = response.json()["items"]
-        assert items
-        return items[0]
 
     def test_confirm_with_comment(self, admin_headers):
-        incident = self._pending_incident(admin_headers)
+        incident = _pending_incident(admin_headers)
         response = client.patch(
             f"/api/v1/proctoring/incidents/{incident['id']}",
             json={
@@ -143,7 +177,7 @@ class TestHumanReview:
         assert body["reviewed_at"]
 
     def test_review_requires_comment(self, admin_headers):
-        incident = self._pending_incident(admin_headers)
+        incident = _pending_incident(admin_headers)
         response = client.patch(
             f"/api/v1/proctoring/incidents/{incident['id']}",
             json={"decision": "dismissed", "comment": ""},
@@ -153,7 +187,7 @@ class TestHumanReview:
         assert response.json()["error"]["code"] == "COMMENT_REQUIRED"
 
     def test_already_reviewed_incident_rejects_second_decision(self, admin_headers):
-        incident = self._pending_incident(admin_headers)
+        incident = _pending_incident(admin_headers)
         first = client.patch(
             f"/api/v1/proctoring/incidents/{incident['id']}",
             json={"decision": "dismissed", "comment": "Faux positif confirmé."},
@@ -168,7 +202,7 @@ class TestHumanReview:
         assert second.status_code == 400
 
     def test_invalid_decision_rejected(self, admin_headers):
-        incident = self._pending_incident(admin_headers)
+        incident = _pending_incident(admin_headers)
         response = client.patch(
             f"/api/v1/proctoring/incidents/{incident['id']}",
             json={"decision": "sanction", "comment": "interdit"},
@@ -201,7 +235,7 @@ class TestHumanReview:
         assert response.status_code == 403
 
     def test_review_is_traced_in_audit_log(self, admin_headers):
-        incident = self._pending_incident(admin_headers)
+        incident = _pending_incident(admin_headers)
         client.patch(
             f"/api/v1/proctoring/incidents/{incident['id']}",
             json={"decision": "confirmed", "comment": "Tracé pour l'audit."},
