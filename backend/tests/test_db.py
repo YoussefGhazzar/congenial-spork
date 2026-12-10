@@ -4,7 +4,8 @@ from backend.db import engine
 
 
 def test_all_spec_tables_exist():
-    """The 16 §7.2 base tables plus `agent_plans` (Block 2).
+    """The 16 §7.2 base tables plus `agent_plans` (Block 2) and the
+    integration tables (M1-M4: knowledge engine, tutor, video).
 
     `pending_incidents` is a view, not a table.
     """
@@ -24,6 +25,16 @@ def test_all_spec_tables_exist():
         "skill_scores",
         "proctoring_sessions",
         "proctoring_incidents",
+        # integration tables (03_knowledge_engine.sql)
+        "academic_documents",
+        "knowledge_chunks",
+        "processing_jobs",
+        "tutor_conversations",
+        "tutor_messages",
+        "teacher_assistants",
+        "learning_objectives",
+        "video_assets",
+        "video_evidence",
         "audit_log",
         "agent_plans",
     }
