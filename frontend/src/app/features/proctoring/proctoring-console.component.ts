@@ -9,8 +9,10 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ProctoringService } from '../../core/services/proctoring.service';
 import { ExamsService } from '../../core/services/exams.service';
+import { VideoService } from '../../core/services/video.service';
 import { Exam } from '../../core/models/exam.model';
 import { ProctoringIncident, SessionReport } from '../../core/models/proctoring.model';
+import { VideoAssetView, VideoEvidenceView } from '../../core/models/video.model';
 
 @Component({
   selector: 'app-proctoring-console',
@@ -163,6 +165,52 @@ import { ProctoringIncident, SessionReport } from '../../core/models/proctoring.
         </section>
       }
 
+      <!-- Video intelligence (M4): upload, timeline, promotion -->
+      <section class="bg-white rounded shadow p-4 space-y-4" data-testid="video-panel">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold">Analyse vidéo d'examen (enregistrée)</h2>
+          <span class="text-xs text-slate-500">indicateurs non biométriques — décision humaine requise</span>
+        </div>
+
+        <div class="flex flex-wrap gap-3 items-center">
+          <input type="file" accept=".mp4,.avi,.mov,.mkv,.webm" (change)="onVideoSelected($event)" class="text-sm border rounded px-3 py-2" data-testid="video-upload-input" />
+          <button (click)="uploadVideo()" [disabled]="!selectedFile() || uploading()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50">
+            {{ uploading() ? 'Analyse…' : 'Téléverser la vidéo' }}
+          </button>
+        </div>
+        @if (videoError()) {
+          <p class="text-sm text-red-600">{{ videoError() }}</p>
+        }
+
+        @if (videos().length) {
+          <div class="flex flex-wrap gap-2">
+            @for (video of videos(); track video.id) {
+              <button (click)="selectVideo(video)" class="text-xs px-3 py-1 rounded border" [ngClass]="selectedVideo()?.id === video.id ? 'border-blue-500 bg-blue-50' : 'border-slate-300'">
+                {{ video.created_at | date:'short' }} · {{ video.status }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (videoEvidence().length) {
+          <div class="space-y-2" data-testid="evidence-timeline">
+            @for (ev of videoEvidence(); track ev.id) {
+              <div class="border rounded p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-medium">{{ ev.timestamp_label }}</span>
+                  <span class="text-xs text-slate-500 ml-2">{{ ev.detector }} · confiance {{ ev.confidence }}</span>
+                </div>
+                @if (ev.incident_id) {
+                  <span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-800">incident créé</span>
+                } @else {
+                  <button (click)="promote(ev)" class="text-blue-600 hover:underline text-sm">Créer un incident (avis humain)</button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
       <!-- Session report -->
       @if (report(); as r) {
         <section class="bg-white rounded shadow p-4" data-testid="session-report">
@@ -205,9 +253,11 @@ import { ProctoringIncident, SessionReport } from '../../core/models/proctoring.
 export class ProctoringConsoleComponent implements OnInit {
   private proctoringService = inject(ProctoringService);
   private examsService = inject(ExamsService);
+  private videoService = inject(VideoService);
   private fb = inject(FormBuilder);
 
   readonly incidents = signal<ProctoringIncident[]>([]);
+  readonly sessions = signal<any[]>([]);
   readonly exams = signal<Exam[]>([]);
   readonly selected = signal<ProctoringIncident | null>(null);
   readonly report = signal<SessionReport | null>(null);
@@ -217,6 +267,12 @@ export class ProctoringConsoleComponent implements OnInit {
   readonly reviewing = signal(false);
   readonly error = signal('');
   readonly reviewError = signal('');
+  // Video intelligence (M4)
+  readonly videos = signal<VideoAssetView[]>([]);
+  readonly videoEvidence = signal<VideoEvidenceView[]>([]);
+  readonly selectedVideo = signal<VideoAssetView | null>(null);
+  readonly uploading = signal(false);
+  readonly videoError = signal('');
 
   reviewForm = this.fb.group({
     decision: 'confirmed',
@@ -224,8 +280,14 @@ export class ProctoringConsoleComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.proctoringService.listSessions().subscribe({
+      next: (sessions) => this.sessions.set(sessions),
+    });
     this.examsService.listExams().subscribe({
       next: (exams) => this.exams.set(exams),
+    });
+    this.videoService.listVideos().subscribe({
+      next: (body) => this.videos.set(body.assets),
     });
     this.loadIncidents();
     // Load the report for the first exam by default.
@@ -310,6 +372,66 @@ export class ProctoringConsoleComponent implements OnInit {
 
   entries(record: Record<string, number>): Array<[string, number]> {
     return Object.entries(record);
+  }
+
+  // ----- Video intelligence (M4) -----
+  readonly selectedFile = signal<File | null>(null);
+
+  onVideoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFile.set(input.files?.[0] ?? null);
+  }
+
+  uploadVideo(): void {
+    const file = this.selectedFile();
+    const session = this.sessions()[0];
+    if (!file || !session) {
+      this.videoError.set('Aucune session de surveillance disponible pour le dépôt.');
+      return;
+    }
+    this.uploading.set(true);
+    this.videoError.set('');
+    this.videoService.upload(session.id, file).subscribe({
+      next: (body) => {
+        this.uploading.set(false);
+        this.selectedFile.set(null);
+        this.loadVideos();
+        this.selectVideo({ id: body.id } as VideoAssetView);
+      },
+      error: (err) => {
+        this.uploading.set(false);
+        const code = err?.error?.error?.code;
+        this.videoError.set(
+          code === 'VIDEO_TYPE_NOT_ALLOWED' ? 'Format vidéo non autorisé.'
+            : code === 'VIDEO_TOO_LARGE' ? 'Vidéo trop volumineuse (200 Mo max).'
+            : 'Le dépôt a échoué.'
+        );
+      },
+    });
+  }
+
+  loadVideos(): void {
+    this.videoService.listVideos().subscribe({
+      next: (body) => {
+        this.videos.set(body.assets);
+        if (!this.selectedVideo() && body.assets.length) {
+          this.selectVideo(body.assets[0]);
+        }
+      },
+    });
+  }
+
+  selectVideo(video: VideoAssetView): void {
+    this.selectedVideo.set(video);
+    this.videoService.evidence(video.id).subscribe({
+      next: (body) => this.videoEvidence.set(body.evidence),
+    });
+  }
+
+  promote(ev: VideoEvidenceView): void {
+    this.videoService.promote(ev.id).subscribe({
+      next: () => this.loadIncidents(),
+    });
   }
 
   statusClass(status: string): string {

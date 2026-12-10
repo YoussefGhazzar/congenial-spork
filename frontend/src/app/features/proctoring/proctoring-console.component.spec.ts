@@ -52,6 +52,8 @@ describe('ProctoringConsoleComponent', () => {
   it('should create and load the pending incident queue + report', () => {
     fixture.detectChanges();
 
+    http.match((r) => r.url === `${environment.apiUrl}/proctoring/sessions`).forEach((c) => c.flush([]));
+    http.match((r) => r.url === `${environment.apiUrl}/proctoring/video/videos`).forEach((c) => c.flush({ assets: [] }));
     // The component requests the exam list twice (nav + report source).
     http.match((r) => r.url === `${environment.apiUrl}/exams`).forEach((c) => c.flush(exams));
     const reportCalls = http.match((r) => r.url === `${environment.apiUrl}/proctoring/reports/e1`);
