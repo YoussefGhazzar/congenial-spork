@@ -1,14 +1,16 @@
-"""EduMind AI FastAPI backend baseline."""
-import os
+"""EduMind AI FastAPI backend."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from backend.config import settings
+from backend.routers import auth, users
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Baseline: no persistent connections at startup.
     yield
 
 
@@ -28,6 +30,47 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """Return HTTPException detail in the project error schema."""
+    detail = exc.detail
+    if isinstance(detail, dict):
+        body = detail
+    else:
+        body = {"code": "INTERNAL_ERROR", "message": str(detail), "details": None}
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": body},
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """Catch-all exception handler returning the project error schema."""
+    if isinstance(exc, ValueError):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": str(exc),
+                    "details": None,
+                }
+            },
+        )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "Unexpected server error",
+                "details": None,
+            }
+        },
+    )
+
+
 @app.get("/api/v1/health", tags=["Health"])
 async def health() -> dict:
     return {"status": "ok", "service": "edumind-api"}
@@ -39,5 +82,11 @@ async def info() -> dict:
         "project": "EduMind AI",
         "stack": "Python 3.11 + FastAPI + PostgreSQL 15",
         "providers": ["z.ai", "ollama-cloud"],
+        "llm_mode": settings.llm_mode,
         "offline_fallback": True,
     }
+
+
+# Register routers
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(users.router, prefix="/api/v1")

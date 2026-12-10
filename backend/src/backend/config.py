@@ -1,0 +1,33 @@
+"""Application settings loaded from environment variables."""
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """EduMind AI backend configuration."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Database
+    database_url: str = "postgresql+psycopg://edumind:edumind@localhost:5432/edumind"
+
+    # Security
+    secret_key: str = "change-me-in-production"
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 480  # 8 hours per spec
+
+    # AI providers
+    llm_mode: str = "offline"  # "zai", "ollama", or "offline"
+    zai_api_key: str = ""
+    zai_base_url: str = "https://api.z.ai/api/paas/v4"
+    ollama_cloud_api_key: str = ""
+    ollama_cloud_base_url: str = "https://ollama.com/v1"
+
+    # Demo / debug
+    environment: str = "development"
+
+
+settings = Settings()

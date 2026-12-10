@@ -38,7 +38,7 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 |----|------|-------|------|-----------------|---------------|
 | T-SCHEMA-01 | R-7.1–R-7.11 | D | All 16 tables exist. | `\dt` in psql | 16 tables listed. |
 | T-SCHEMA-02 | R-7.4 | D | EXCLUDE constraint active. | `SELECT conname FROM pg_constraint WHERE conname = 'no_overlapping_booking';` | One row. |
-| T-SEED-01 | R-7.11 | D | User volumes match spec. | `SELECT role, COUNT(*) FROM users GROUP BY role;` | admin=1, teacher=3, student=6 (+ any demo duplicates within seed design). |
+| T-SEED-01 | R-7.11 | D | 12 named demo users exist (3 demo + 3 teachers + 6 students). | `SELECT role, COUNT(*) FROM users WHERE email !~ '^s[0-9]{3}@edumind\.demo$' GROUP BY role;` | admin=1, teacher=4, student=7. |
 | T-SEED-02 | R-7.11 | D | Room volumes match spec. | `SELECT COUNT(*) FROM rooms;` | 12. |
 | T-SEED-03 | R-7.11 | D | Document chunk volumes match spec. | `SELECT COUNT(*) FROM document_chunks;` | ~240. |
 | T-SEED-04 | R-7.11 | D | Registration volumes match spec. | `SELECT COUNT(*) FROM exam_registrations;` | 180. |

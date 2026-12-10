@@ -63,6 +63,18 @@
 - **Scope / consequence**: Documented in `docs/TEAM_REPRODUCTION_GUIDE.md`. The spec's preferred layout is noted as a future alignment, not a prototype requirement.
 - **Date**: 2026-12-10.
 
+### 13. Room booking columns for immutable EXCLUDE constraint
+- **Decision**: `room_bookings` stores `booking_date DATE`, `start_time TIMESTAMPTZ`, and `end_time TIMESTAMPTZ`. The PostgreSQL EXCLUDE constraint uses `tstzrange(start_time, end_time)` to enforce immutable overlap detection.
+- **Reason**: PostgreSQL requires immutable expressions in EXCLUDE constraints. Combining a `DATE` and a `TIME` into a `timestamptz` inside the constraint is not immutable because of timezone. Storing the full timestamp keeps the constraint valid while still exposing the spec's `booking_date` column.
+- **Scope / consequence**: API consumers must provide `start_time` and `end_time` as full ISO-8601 timestamps; `booking_date` is stored explicitly and should match `start_time::date`. Documented here and in the schema.
+- **Date**: 2026-12-10.
+
+### 14. psycopg binary extra for cross-platform reproducibility
+- **Decision**: Use `psycopg[binary]` instead of plain `psycopg`.
+- **Reason**: The plain package requires a system `libpq` installation, which was missing in the Windows development environment and would likely be missing on other team machines. The binary extra bundles libpq and makes Docker + local pytest reproducible without extra system setup.
+- **Scope / consequence**: Dependency recorded in `backend/pyproject.toml` and `docs/REUSE_REGISTER.md`.
+- **Date**: 2026-12-10.
+
 ## How to add a decision
 
 When a new technical choice is made, append an entry with:

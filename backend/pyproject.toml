@@ -6,10 +6,13 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.166.0",
     "httpx>=0.29.0",
-    "psycopg>=3.3.10",
+    "passlib[bcrypt]>=1.7.4",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "email-validator>=2.2.0",
     "pytest>=9.2.0",
     "python-dotenv>=1.2.4",
+    "python-jose[cryptography]>=3.3.0",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.56.0",
 ]
