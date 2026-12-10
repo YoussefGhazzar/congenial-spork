@@ -80,9 +80,8 @@ export class LoginComponent {
     const { email, password } = this.loginForm.getRawValue();
 
     this.authService.login({ email, password }).subscribe({
-      next: () => {
-        const role = this.authService.user()?.role;
-        this.router.navigate([this.roleHome(role)]);
+      next: (user) => {
+        this.router.navigate([this.roleHome(user.role)]);
       },
       error: (err) => {
         this.loading.set(false);

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.config import settings
-from backend.routers import auth, users
+from backend.routers import allocation, auth, bookings, exams, rooms, users
 
 
 @asynccontextmanager
@@ -90,3 +90,7 @@ async def info() -> dict:
 # Register routers
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
+app.include_router(rooms.router, prefix="/api/v1")
+app.include_router(bookings.router, prefix="/api/v1")
+app.include_router(exams.router, prefix="/api/v1")
+app.include_router(allocation.router, prefix="/api/v1")

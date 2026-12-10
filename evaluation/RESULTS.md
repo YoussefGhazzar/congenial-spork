@@ -81,4 +81,33 @@ Each member fills in their column in `SCORECARD.csv` and adds notes below.
   - 68 npm audit warnings inherited from Angular 18 ecosystem; avoid forced upgrades.
   - Plain `psycopg` requires system libpq; switched to `psycopg[binary]` for cross-platform reproducibility.
 - **Privacy/security:** guardrails are documented and enforced in schema (no biometric/sanction fields). No facial recognition/biometric code exists. Secrets live in `.env` only.
-- **Next action:** begin Block 1 (H4–H12): core deterministic APIs and admin UI integration.
+## Block 1 — Core deterministic APIs and admin UI
+
+- **Status:** complete on branch `feat/m1-block1-core-apis`
+- **Completed:**
+  - Reuse assessment extended for rooms, bookings, exams, allocation, admin UI (`docs/REUSE_REGISTER.md`).
+  - FastAPI routers: rooms, bookings, exams, allocations — all wired into `main.py`.
+  - PostgreSQL EXCLUDE constraint used for conflict-safe booking creation with row-level locking.
+  - Deterministic student allocation, seating plan, and CSV attendance export.
+  - API contract frozen in `docs/api-contract.md` v0.
+  - Angular admin rooms/exams pages backed by real API; login navigation fixed to wait for `/auth/me`.
+  - Playwright E2E spec verifies login, room list, building filter, and exam list.
+- **Cross-cutting tests:**
+
+| Test | Result | Evidence |
+|------|--------|----------|
+| Backend tests | OK | `uv run pytest` — 48 passed |
+| Frontend unit tests | OK | `npx ng test --watch=false --browsers=ChromeHeadless` — 7 passed |
+| Frontend build | OK | `npx ng build` succeeded |
+| Playwright E2E | OK | `npx playwright test` — 3 passed |
+| API contract | OK | `docs/api-contract.md` v0 matches actual endpoints |
+| Database conflict safety | OK | `tests/test_bookings.py::test_concurrent_bookings_one_wins` |
+| CSV export | OK | `tests/test_allocation.py::test_attendance_csv` |
+| Reuse register | OK | Block 1 entries recorded |
+
+- **Remaining blockers for demo:**
+  1. Orchestrator + plan viewer.
+  2. Proctoring review console.
+  3. Student learning loop UI.
+  4. Single-command startup script and 8-minute rehearsal.
+- **Next action:** begin Block 2 (H13–H20): agentic orchestrator and plan viewer.

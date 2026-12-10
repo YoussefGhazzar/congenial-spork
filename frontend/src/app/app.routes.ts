@@ -10,7 +10,18 @@ export const routes: Routes = [
   {
     path: 'admin',
     canActivate: [authGuard, roleGuard(['admin'])],
+    canActivateChild: [authGuard, roleGuard(['admin'])],
     loadComponent: () => import('./features/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
+    children: [
+      {
+        path: 'rooms',
+        loadComponent: () => import('./features/admin/admin-rooms.component').then((m) => m.AdminRoomsComponent),
+      },
+      {
+        path: 'exams',
+        loadComponent: () => import('./features/admin/admin-exams.component').then((m) => m.AdminExamsComponent),
+      },
+    ],
   },
   {
     path: 'teacher',

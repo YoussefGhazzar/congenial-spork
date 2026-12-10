@@ -85,6 +85,39 @@ This register records the **reuse-before-build** assessment for every EduMind AI
 
 ---
 
+## Block 1 — Core deterministic APIs
+
+### Rooms, availability, and booking
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Room list + filters | EXTEND | Existing `Room` model + `RoomRead` schema + FastAPI app | `Room` and `RoomRead` already exist; add query-parameter filters and an availability flag. | None |
+| Availability window | BUILD | SQLAlchemy query over `room_bookings` | Domain-specific business rule (is room free between start/end?). No generic scheduler library needed. | None |
+| Booking creation | BUILD | FastAPI router + SQLAlchemy transaction | Needs project-specific EXCLUDE-constraint error handling, audit logging, and conflict response format. | None |
+| Conflict detection | INTEGRATE | PostgreSQL EXCLUDE constraint already in schema | Database-level enforcement via `no_overlapping_booking`; application layer maps `IntegrityError` to 409 response. | None |
+| Concurrent booking safety | INTEGRATE | PostgreSQL row-level locking + EXCLUDE constraint | Use `SELECT FOR UPDATE` on room and rely on EXCLUDE to guarantee only one overlapping confirmed booking persists. | None |
+
+### Exams, registration, and allocation
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Exam CRUD | BUILD | FastAPI router + existing `Exam`/`ExamRead` schemas | Project-specific fields (`starts_at`, `duration_min`, `status`) and RBAC. | None |
+| Student registration | BUILD | SQLAlchemy bulk insert into `exam_registrations` | Simple domain-specific logic; generic registration libraries are overkill. | None |
+| Deterministic allocation | BUILD | Python deterministic algorithm + `allocations` table | Required for reproducible seating plans; no external allocation framework needed for a prototype. | None |
+| Seating plan | BUILD | JSON response derived from `allocations` | Simple aggregation by room/seat. | None |
+| CSV export | BUILD | Python `csv` standard library | No third-party CSV library required. | None |
+
+### Frontend admin pages
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Admin exam/room UI | BUILD | Extend existing `admin-dashboard.component.ts` + `AuthService` | Need real API-backed room/exam/allocation pages. Existing shell only shows cards. | None |
+| HTTP services for rooms/exams | BUILD | Extend `HttpClient` + existing `AuthService` pattern | Project-specific endpoints; small services follow existing signal-based pattern. | None |
+
+**Reuse rationale:** Block 1 reuses all Block 0 infrastructure (models, schemas, auth, audit, main.py) and only adds thin routers/services. No new dependencies are required. The EXCLUDE constraint in PostgreSQL is the canonical conflict-detection mechanism, so we integrate it rather than building a custom overlapping-window check in Python.
+
+---
+
 ## Dependencies added in Block 0
 
 | Dependency | Version | License | Purpose | Compatibility |

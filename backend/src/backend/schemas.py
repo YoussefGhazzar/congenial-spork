@@ -74,14 +74,28 @@ class RoomRead(RoomBase):
     created_at: datetime
 
 
+class RoomAvailabilityRead(RoomRead):
+    available: Optional[bool] = None
+
+
 # -----------------------------------------------------------------------------
 # Bookings
 # -----------------------------------------------------------------------------
+class BookingConflictDetail(BaseModel):
+    room_id: uuid.UUID
+    requested_start: datetime
+    requested_end: datetime
+    conflicting_booking_id: Optional[uuid.UUID] = None
+    conflicting_start: Optional[datetime] = None
+    conflicting_end: Optional[datetime] = None
+
+
+
 class RoomBookingCreate(BaseModel):
     room_id: uuid.UUID
-    booking_date: date
     start_time: datetime
     end_time: datetime
+    booking_date: Optional[date] = None
 
 
 class RoomBookingRead(BaseModel):
@@ -113,6 +127,64 @@ class ExamRead(ExamBase):
     course_id: Optional[uuid.UUID]
     created_by: Optional[uuid.UUID]
     created_at: datetime
+
+
+class ExamCreate(ExamBase):
+    course_id: Optional[uuid.UUID] = None
+
+
+# -----------------------------------------------------------------------------
+# Exam registrations
+# -----------------------------------------------------------------------------
+class ExamRegistrationCreate(BaseModel):
+    user_ids: List[uuid.UUID]
+
+
+class ExamRegistrationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    exam_id: uuid.UUID
+    user_id: uuid.UUID
+    group_label: Optional[str] = None
+    registered_at: datetime
+
+
+# -----------------------------------------------------------------------------
+# Allocations
+# -----------------------------------------------------------------------------
+class SeatRead(BaseModel):
+    seat_label: str
+    user_id: uuid.UUID
+    full_name: str
+    group_label: Optional[str] = None
+
+
+class RoomSeatingRead(BaseModel):
+    room_id: uuid.UUID
+    room_code: str
+    capacity: int
+    seats: List[SeatRead]
+
+
+class SeatingPlanRead(BaseModel):
+    exam_id: uuid.UUID
+    exam_title: str
+    total_students: int
+    rooms: List[RoomSeatingRead]
+
+
+class AllocationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    exam_id: uuid.UUID
+    user_id: uuid.UUID
+    room_id: uuid.UUID
+    room_code: str
+    seat_label: str
+    group_label: Optional[str] = None
+    full_name: str
 
 
 # -----------------------------------------------------------------------------

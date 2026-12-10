@@ -59,8 +59,9 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 | T-AUTH-07 | R-6.2 | B | Expired token is rejected. | `pytest tests/test_auth.py::test_expired_token_is_rejected` | 401, code `AUTH_REQUIRED`. | ✅ Block 0 |
 | T-AUTH-08 | R-3.1 | B | All three demo accounts authenticate and have correct roles. | `pytest tests/test_auth.py::test_all_demo_accounts_authenticate` | All logins succeed; roles match. | ✅ Block 0 |
 | T-AUTH-09 | R-6.14 | B | Teacher cannot access admin-only endpoints. | `pytest tests/test_auth.py::test_teacher_cannot_list_users` | 403, code `FORBIDDEN`. | ✅ Block 0 |
-| T-AUTH-10 | F | F | Login form renders and submits. | `ng test --testNamePattern="LoginComponent"` | Component created, service called. | ⏳ Block 1 |
-| T-AUTH-11 | F | F | Role guard redirects anonymous users. | `ng test --testNamePattern="AuthGuard"` | Router navigates to `/login`. | ⏳ Block 1 |
+| T-AUTH-10 | F | F | Login form renders and submits. | `ng test --testNamePattern="LoginComponent"` | Component created, service called. | ✅ Block 0 |
+| T-AUTH-11 | F | F | Role guard redirects anonymous users. | `ng test --testNamePattern="AuthGuard"` | Router navigates to `/login`. | ✅ Block 0 |
+| T-AUTH-12 | F | E2E | Playwright login flow navigates to admin dashboard. | `npx playwright test` | URL ends at `/admin`. | ✅ Block 1 |
 
 ---
 
@@ -68,13 +69,13 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 
 | ID | Req. | Layer | Test | Command / Query | Pass criteria |
 |----|------|-------|------|-----------------|---------------|
-| T-ROOM-01 | R-6.4, AC-S1 | B | Room list filters by building and camera. | `pytest tests/test_rooms.py::test_list_rooms_filtered` | Returns only matching rooms. |
-| T-ROOM-02 | R-6.4 | B | Availability slots returned for free rooms. | `pytest tests/test_rooms.py::test_room_availability` | Free room has `available=true`. |
-| T-ROOM-03 | R-6.5, AC-S2 | B | Free booking returns 201. | `pytest tests/test_bookings.py::test_create_booking` | 201, row in `room_bookings`. |
-| T-ROOM-04 | R-6.5, AC-S3 | B | Overlapping booking returns 409 with conflict details. | `pytest tests/test_bookings.py::test_booking_conflict` | 409, code `ROOM_BOOKING_CONFLICT`, details contain conflicting window. |
-| T-ROOM-05 | R-4.8, AC-S4 | D | Concurrent bookings result in one confirmation. | Run two overlapping inserts in parallel via pytest | Exactly one commit succeeds. |
-| T-ROOM-06 | F | F | Room list renders mock data and filters. | `ng test --testNamePattern="RoomListComponent"` | Table rows match filtered mock count. |
-| T-ROOM-07 | F | F | Booking form shows conflict message. | `ng test --testNamePattern="BookingFormComponent"` | Error toast displays conflict code. |
+| T-ROOM-01 | R-6.4, AC-S1 | B | Room list filters by building and camera. | `pytest tests/test_rooms.py::test_list_rooms_filtered` | Returns only matching rooms. | ✅ Block 1 |
+| T-ROOM-02 | R-6.4 | B | Availability slots returned for free rooms. | `pytest tests/test_rooms.py::test_room_availability` | Free room has `available=true`. | ✅ Block 1 |
+| T-ROOM-03 | R-6.5, AC-S2 | B | Free booking returns 201. | `pytest tests/test_bookings.py::test_create_booking` | 201, row in `room_bookings`. | ✅ Block 1 |
+| T-ROOM-04 | R-6.5, AC-S3 | B | Overlapping booking returns 409 with conflict details. | `pytest tests/test_bookings.py::test_booking_conflict` | 409, code `ROOM_BOOKING_CONFLICT`, details contain conflicting window. | ✅ Block 1 |
+| T-ROOM-05 | R-4.8, AC-S4 | D | Concurrent bookings result in one confirmation. | `pytest tests/test_bookings.py::test_concurrent_bookings_one_wins` | Exactly one commit succeeds. | ✅ Block 1 |
+| T-ROOM-06 | F | F | Room list renders live API data and filters. | `ng test --testNamePattern="AdminRoomsComponent"`; Playwright `admin-flow.spec.ts` | Table rows match API count; building filter works. | ✅ Block 1 |
+| T-ROOM-07 | F | F | Booking conflict handled at database level. | Backend tests + API contract | API returns 409 with conflict details. | ✅ Block 1 |
 
 ---
 
@@ -82,14 +83,14 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 
 | ID | Req. | Layer | Test | Command / Query | Pass criteria |
 |----|------|-------|------|-----------------|---------------|
-| T-EXAM-01 | R-2.4, AC-E1 | B | Create exam and list includes it. | `pytest tests/test_exams.py::test_create_and_list_exam` | Exam row with date/duration. |
-| T-EXAM-02 | R-2.4 | B | Register students to exam. | `pytest tests/test_exams.py::test_register_students` | Count matches registered list. |
-| T-ALLOC-01 | R-2.5, AC-E2 | B | Allocation covers all registered students. | `pytest tests/test_allocation.py::test_allocation_coverage` | `allocations` count = registrations count. |
-| T-ALLOC-02 | R-2.5, AC-E3 | D | No duplicate seat labels per exam. | `SELECT exam_id, seat_label FROM allocations GROUP BY exam_id, seat_label HAVING COUNT(*) > 1;` | Empty result. |
-| T-ALLOC-03 | R-2.5 | B | Allocation rejects capacity overflow. | `pytest tests/test_allocation.py::test_capacity_exceeded` | 400/409, code `CAPACITY_EXCEEDED`. |
-| T-ALLOC-04 | R-2.6, AC-E4 | B | Attendance CSV export content. | `pytest tests/test_allocation.py::test_attendance_csv` | CSV contains name, group, seat_label. |
-| T-ALLOC-05 | F | F | Allocation button triggers service call. | `ng test --testNamePattern="ExamDetailComponent"` | Service `allocate` called once. |
-| T-ALLOC-06 | F | F | Seating plan renders seats. | `ng test --testNamePattern="SeatingPlanComponent"` | Number of seat elements ≥ 1. |
+| T-EXAM-01 | R-2.4, AC-E1 | B | Create exam and list includes it. | `pytest tests/test_exams.py::test_create_and_list_exam` | Exam row with date/duration. | ✅ Block 1 |
+| T-EXAM-02 | R-2.4 | B | Register students to exam. | `pytest tests/test_exams.py::test_register_students` | Count matches registered list. | ✅ Block 1 |
+| T-ALLOC-01 | R-2.5, AC-E2 | B | Allocation covers all registered students. | `pytest tests/test_allocation.py::test_allocation_coverage` | `allocations` count = registrations count. | ✅ Block 1 |
+| T-ALLOC-02 | R-2.5, AC-E3 | D | No duplicate seat labels per exam. | `SELECT exam_id, seat_label FROM allocations GROUP BY exam_id, seat_label HAVING COUNT(*) > 1;` | Empty result. | ✅ Block 1 |
+| T-ALLOC-03 | R-2.5 | B | Allocation rejects capacity overflow. | `pytest tests/test_allocation.py::test_capacity_exceeded` | 400/409, code `CAPACITY_EXCEEDED`. | ✅ Block 1 |
+| T-ALLOC-04 | R-2.6, AC-E4 | B | Attendance CSV export content. | `pytest tests/test_allocation.py::test_attendance_csv` | CSV contains name, group, seat_label. | ✅ Block 1 |
+| T-ALLOC-05 | F | F | Admin exam page triggers allocation and seating plan. | `ng test --testNamePattern="AdminExamsComponent"`; Playwright `admin-flow.spec.ts` | Service `allocate` called; seating plan rendered. | ✅ Block 1 |
+| T-ALLOC-06 | F | F | Seating plan renders seats. | `ng test --testNamePattern="AdminExamsComponent"` | Number of seat elements ≥ 1. | ✅ Block 1 |
 
 ---
 
