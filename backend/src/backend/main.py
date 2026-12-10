@@ -6,7 +6,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.config import settings
-from backend.routers import agents, allocation, auth, bookings, exams, rooms, users
+from backend.routers import (
+    agents,
+    allocation,
+    audit,
+    auth,
+    bookings,
+    exams,
+    learning,
+    proctoring,
+    rooms,
+    users,
+)
 
 
 @asynccontextmanager
@@ -95,3 +106,6 @@ app.include_router(bookings.router, prefix="/api/v1")
 app.include_router(exams.router, prefix="/api/v1")
 app.include_router(allocation.router, prefix="/api/v1")
 app.include_router(agents.router, prefix="/api/v1")
+app.include_router(learning.router, prefix="/api/v1")
+app.include_router(proctoring.router, prefix="/api/v1")
+app.include_router(audit.router, prefix="/api/v1")

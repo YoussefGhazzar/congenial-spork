@@ -202,6 +202,174 @@ class AgentPlanApproval(BaseModel):
 
 
 # -----------------------------------------------------------------------------
+# Learning: courses, summaries, mock exams, attempts, progress
+# -----------------------------------------------------------------------------
+class CourseRead(BaseModel):
+    id: uuid.UUID
+    code: str
+    title: str
+    description: Optional[str] = None
+    documents: int = 0
+
+
+class QaPair(BaseModel):
+    question: str
+    answer: str
+
+
+class Flashcard(BaseModel):
+    front: str
+    back: str
+
+
+class CourseSummaryRead(BaseModel):
+    course_id: str
+    course_code: str
+    course_title: str
+    key_concepts: List[str] = []
+    qa: List[QaPair] = []
+    flashcards: List[Flashcard] = []
+    sources: List[str] = []
+    generation: Optional[dict] = None
+
+
+class MockExamGenerateRequest(BaseModel):
+    course_code: str
+    question_count: int = Field(default=10, ge=1, le=20)
+
+
+class MockQuestionRead(BaseModel):
+    id: str
+    type: str
+    text: str
+    options: Optional[List[str]] = None
+    weight: float = 1
+    concept: Optional[str] = None
+    source: Optional[str] = None
+
+
+class MockExamRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    course_id: uuid.UUID
+    title: str
+    blueprint: dict
+    questions: List[MockQuestionRead] = []
+    created_at: datetime
+
+
+class MockAttemptSubmit(BaseModel):
+    """Answers keyed by question id. MCQ: index; open: free text."""
+
+    answers: dict
+
+
+class QuestionFeedbackRead(BaseModel):
+    question_id: str
+    type: str
+    text: str
+    submitted: object = None
+    correct: bool
+    earned: float
+    max: float
+    justification: str
+
+
+class MockAttemptRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    mock_exam_id: uuid.UUID
+    user_id: uuid.UUID
+    score: Optional[float] = None
+    max_score: Optional[int] = None
+    feedback: List[dict] = []
+    weaknesses: List[str] = []
+    recommendation: Optional[str] = None
+    created_at: datetime
+
+
+class ProgressConceptRead(BaseModel):
+    course_code: Optional[str] = None
+    concept: str
+    score: float
+    updated_at: Optional[str] = None
+
+
+class ProgressRead(BaseModel):
+    user_id: str
+    overall_mastery: float
+    concepts: List[dict] = []
+    weaknesses: List[str] = []
+    recommendation: str
+    attempts: List[dict] = []
+
+
+# -----------------------------------------------------------------------------
+# Proctoring: sessions, incidents, review, reports
+# -----------------------------------------------------------------------------
+class ProctoringSessionRead(BaseModel):
+    id: str
+    exam_id: str
+    room_code: Optional[str] = None
+    source: str
+    retention_until: str
+    started_at: Optional[str] = None
+    ended_at: Optional[str] = None
+    pending_incidents: int = 0
+    created_at: Optional[str] = None
+
+
+class ProctoringSessionCreate(BaseModel):
+    exam_id: uuid.UUID
+    room_id: uuid.UUID
+    source: str
+    retention_days: int = Field(default=7, ge=1, le=7)
+    consent_recorded: bool = True
+
+
+class ProctoringIncidentRead(BaseModel):
+    id: str
+    session_id: str
+    exam_id: Optional[str] = None
+    exam_title: Optional[str] = None
+    room_code: Optional[str] = None
+    type: str
+    severity: str
+    confidence: Optional[float] = None
+    clip_ref: Optional[str] = None
+    seat_label: Optional[str] = None
+    status: str
+    reviewer_id: Optional[str] = None
+    reviewed_at: Optional[str] = None
+    created_at: Optional[str] = None
+
+
+class ProctoringIncidentDetailRead(ProctoringIncidentRead):
+    decision_comment: Optional[str] = None
+    allowed_decisions: List[str] = []
+
+
+class IncidentReviewDecision(BaseModel):
+    """The only human decision allowed on an incident."""
+
+    decision: Literal["confirmed", "dismissed"]
+    comment: str
+
+
+class SessionReportRead(BaseModel):
+    exam_id: str
+    exam_title: str
+    total_incidents: int
+    sessions: int
+    by_type: dict
+    by_room: dict
+    by_status: dict
+    privacy: str
+
+
+# -----------------------------------------------------------------------------
 # Audit
 # -----------------------------------------------------------------------------
 class AuditLogRead(BaseModel):
@@ -214,6 +382,11 @@ class AuditLogRead(BaseModel):
     entity_id: Optional[uuid.UUID]
     payload: dict
     created_at: datetime
+
+
+class AuditLogList(BaseModel):
+    total: int
+    items: List[AuditLogRead] = []
 
 
 # -----------------------------------------------------------------------------

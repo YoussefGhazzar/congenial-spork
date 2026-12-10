@@ -1,17 +1,46 @@
 """Room booking router with PostgreSQL EXCLUDE conflict detection."""
+from datetime import datetime
+from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from backend.audit import log_audit
 from backend.auth import require_teacher
 from backend.db import get_db
-from backend.models import RoomBooking, User
+from backend.models import Room, RoomBooking, User
 from backend.schemas import RoomBookingCreate, RoomBookingRead
 from backend.services.booking import BookingError, create_booking
 
 router = APIRouter(prefix="/room-bookings", tags=["Room bookings"])
+
+
+@router.get("", response_model=List[RoomBookingRead])
+async def list_bookings(
+    room_id: Optional[UUID] = Query(None),
+    from_time: Optional[datetime] = Query(None, alias="from"),
+    to_time: Optional[datetime] = Query(None, alias="to"),
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    """List bookings, most recent first, filterable by room and window."""
+    query = db.query(RoomBooking).filter(RoomBooking.status == "confirmed")
+    if room_id is not None:
+        query = query.filter(RoomBooking.room_id == room_id)
+    if from_time is not None:
+        query = query.filter(RoomBooking.end_time > from_time)
+    if to_time is not None:
+        query = query.filter(RoomBooking.start_time < to_time)
+    bookings = (
+        query.order_by(RoomBooking.start_time.desc())
+        .limit(limit)
+        .offset(offset)
+        .all()
+    )
+    return bookings
 
 
 @router.post(
