@@ -250,17 +250,39 @@ class OrchestratorAgent(BaseAgent):
             prompt=prompt,
             output_model=IntentClassification,
             offline_value=deterministic,
+            narrative_fields=("intent", "confidence", "rationale"),
             ctx=ctx,
         )
 
         if outcome.output.get("intent") not in Intent.ALL:
-            raise LLMOutputInvalidError(
-                "Intention renvoyée hors du catalogue",
-                {"intent": outcome.output.get("intent"), "allowed": list(Intent.ALL)},
-            )
+            normalised = self._normalise_intent(outcome.output.get("intent"))
+            if normalised is None:
+                raise LLMOutputInvalidError(
+                    "Intention renvoyée hors du catalogue",
+                    {"intent": outcome.output.get("intent"), "allowed": list(Intent.ALL)},
+                )
+            outcome.output["raw_intent"] = outcome.output.get("intent")
+            outcome.output["intent"] = normalised
+            outcome.output["intent_normalised"] = True
         outcome.output["effective_intent"] = deterministic["intent"]
         outcome.output["router_intent"] = deterministic["intent"]
         return outcome
+
+    @staticmethod
+    def _normalise_intent(label: Any) -> Optional[str]:
+        """Map a model label onto the intent catalogue.
+
+        The same deterministic router that reads the request is used, so a
+        close synonym ("planification_examen") is mapped to
+        `planifier_examen` instead of failing the whole plan. A label that
+        matches nothing returns `None` and the step is rejected.
+        """
+        if not label:
+            return None
+        routed = classify_intent(str(label))
+        if routed["intent"] in Intent.ALL and routed["intent"] != Intent.UNKNOWN:
+            return routed["intent"]
+        return None
 
     def selectionner_plan(self, ctx: AgentContext) -> AgentOutcome:
         """Deterministic selection of the agent sequence."""
@@ -363,6 +385,7 @@ class OrchestratorAgent(BaseAgent):
             prompt=prompt,
             output_model=ExamCreatedOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )
 

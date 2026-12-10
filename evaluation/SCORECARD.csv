@@ -4,7 +4,7 @@ Frontend Angular 18 + Tailwind,High,Block 2 complete,Not started,Not started,Adm
 Backend FastAPI + PostgreSQL,High,Block 2 complete,Not started,Not started,Rooms/bookings/exams/allocation + orchestrator APIs.
 Agentic orchestrator + 4 agents,High,Block 2 complete,Not started,Not started,Visible plan; 4 agents; approval gate; full trace.
 Z.ai integration + offline fallback,High,Block 2 complete,Not started,Not started,Validated model output + deterministic offline substitute.
-Ollama Cloud integration,Medium,Configured,Not started,Not started,Separate provider configured; live test pending API key.
+Ollama Cloud integration,Medium,Verified live,Not started,Not started,glm-5.3-flash verified; connectivity script + 4 live tests; offline remains default.
 Proctoring privacy compliance,High,Agent ready,Not started,Not started,Coverage agent refuses disciplinary conclusions; review console pending.
 Testing and demo readiness,Medium,Block 2 passing,Not started,Not started,70 backend + 13 frontend + 5 Playwright tests passing.
 Security and secrets,High,Scanned clean,Not started,Not started,Tool allowlist; no model-generated code or SQL executed.

@@ -163,6 +163,21 @@ This register records the **reuse-before-build** assessment for every EduMind AI
 
 **Reuse rationale:** Block 2 reuses the entire Block 0/1 stack (models, schemas, auth, audit, LLM client, room and allocation rules). No new dependency was added. The only structural change to Block 1 code is the extraction of the booking and allocation rules into `backend/src/backend/services/`, so that the REST API and the agents share one implementation instead of duplicating the business rules.
 
+### Provider configuration (Ollama Cloud)
+
+| Feature | Decision | Existing solution | Why chosen / why custom | Dependencies added |
+|---------|----------|-------------------|-------------------------|--------------------|
+| Online provider switch | EXTEND | `LLMClient` + `llm/config.py` | The provider abstraction already existed; only the model identifier was missing (it was hardcoded to `"default"`), so `LLMConfig.model_for()` and the `*_MODEL` settings were added. No new client, no new dependency. | None |
+| OpenAI-compatible call | REUSE | `httpx` (already a dependency) | Ollama Cloud exposes `POST {base}/chat/completions`; `httpx` is enough, no SDK. | None |
+| Model identifier | INTEGRATE | Provider's own `GET {base}/models` | The identifier is read from the provider instead of being guessed; `glm-5.3-flash` was verified against the account. | None |
+| Connectivity check | BUILD | `backend/scripts/check_ollama_cloud.py` + `tests/test_ollama_cloud.py` | The project had no way to tell whether the hosted provider was usable. The script reports the endpoint, the model, the latency and the token usage, and never prints the key. The pytest version is opt-in so the default suite stays offline. | None |
+| Schema in the prompt | EXTEND | `agents/llm_bridge.py` | The schema was only used as a cache key, so the model never saw the field names and answered with its own. The schema is now appended to the prompt; this is what makes the online mode usable at all. | None |
+| Model output vs. facts | BUILD | `BaseAgent.ask_model(narrative_fields=...)` | The model fills the declared narrative fields only; the factual fields always come from the deterministic tools, so an online plan cannot differ from the offline one on substance. | None |
+
+**Reuse rationale:** No new dependency, no new HTTP client and no new provider
+abstraction. The existing `LLMClient` was repaired and completed rather than
+replaced, and the whole online mode is a configuration change.
+
 ---
 
 ## Dependencies added in Block 0

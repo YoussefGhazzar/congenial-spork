@@ -31,6 +31,15 @@ TEST_DATE = "2031-04-15"
 TEST_TEXT = "Organise l'examen de test automatisé pour 30 étudiants."
 
 
+def _provider_stub(mode: str):
+    """A minimal stand-in for `llm_config` with a hosted provider enabled."""
+    return SimpleNamespace(
+        mode=mode,
+        provider_name=mode,
+        model_for=lambda provider: f"test-model-{provider}",
+    )
+
+
 def _db() -> Session:
     return SessionLocal()
 
@@ -317,7 +326,7 @@ def test_approval_decision_is_audited(headers):
 def test_invalid_agent_output_is_rejected_without_side_effect(monkeypatch, headers):
     monkeypatch.setattr(
         "backend.agents.llm_bridge.llm_config",
-        SimpleNamespace(mode="zai", provider_name="zai"),
+        _provider_stub("zai"),
     )
     monkeypatch.setattr(
         "backend.agents.llm_bridge.llm_client.generate",
@@ -337,7 +346,7 @@ def test_invalid_agent_output_is_rejected_without_side_effect(monkeypatch, heade
 def test_out_of_catalog_intent_is_rejected(monkeypatch, headers):
     monkeypatch.setattr(
         "backend.agents.llm_bridge.llm_config",
-        SimpleNamespace(mode="zai", provider_name="zai"),
+        _provider_stub("zai"),
     )
     monkeypatch.setattr(
         "backend.agents.llm_bridge.llm_client.generate",
@@ -363,11 +372,12 @@ def test_llm_call_latency_and_cost_are_logged(headers):
     db = _db()
     try:
         rows = db.query(AuditLog).filter(AuditLog.action == "LLM_CALL").all()
-        assert len(rows) >= 1
-        row = rows[-1]
+        offline_rows = [r for r in rows if r.payload.get("provider") == "offline"]
+        assert len(offline_rows) >= 1
+        row = offline_rows[-1]
         assert row.payload["latency_ms"] is not None
         assert "estimated_cost_usd" in row.payload
-        assert row.payload["provider"] == "offline"
+        assert "purpose" in row.payload
     finally:
         db.close()
 
@@ -482,11 +492,14 @@ def test_execution_order_follows_dependencies(headers):
 # Offline operation
 # ---------------------------------------------------------------------------
 def test_orchestrator_works_offline_without_api_keys(monkeypatch, headers):
+    """The offline mode needs neither an API key nor the network.
+
+    An API key may be configured in the environment for the online mode; the
+    offline path must not use it and must not reach any hosted provider.
+    """
     from backend.config import settings
 
     assert settings.llm_mode == "offline"
-    assert settings.zai_api_key == ""
-    assert settings.ollama_cloud_api_key == ""
 
     def _no_network(*args, **kwargs):
         raise AssertionError("the orchestrator must not reach the network offline")

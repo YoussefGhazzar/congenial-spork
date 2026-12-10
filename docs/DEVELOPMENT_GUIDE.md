@@ -12,7 +12,9 @@
    ```bash
    cd backend
    cp .env.example .env
-   # edit .env with real AI keys
+   # `LLM_MODE=offline` (the default) needs no key and no network.
+   # To use the hosted provider, set OLLAMA_CLOUD_API_KEY in .env and
+   # LLM_MODE=ollama — see docs/AI_PROVIDERS.md.
    uv run uvicorn backend.main:app --reload --port 8000
    ```
 
@@ -26,6 +28,25 @@
    - Frontend: http://localhost:4200
    - Backend docs: http://localhost:8000/docs
    - Backend health: http://localhost:8000/api/v1/health
+
+## AI provider configuration
+
+`LLM_MODE` selects the provider used by the orchestrator:
+
+| Value | Behaviour | Key required |
+|-------|-----------|--------------|
+| `offline` (default) | deterministic substitute, no network | no |
+| `ollama` | Ollama Cloud, OpenAI-compatible endpoint | `OLLAMA_CLOUD_API_KEY` |
+| `zai` | Z.ai, OpenAI-compatible endpoint | `ZAI_API_KEY` |
+
+Check the hosted provider without exposing the key:
+
+```bash
+cd backend
+uv run python scripts/check_ollama_cloud.py
+```
+
+Full documentation: `docs/AI_PROVIDERS.md`.
 
 ## Daily workflow
 

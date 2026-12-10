@@ -74,5 +74,6 @@ class LearningAgent(BaseAgent):
             prompt=prompt,
             output_model=CourseSummaryOutput,
             offline_value=offline_value,
+            narrative_fields=("key_concepts", "qa", "flashcards"),
             ctx=ctx,
         )

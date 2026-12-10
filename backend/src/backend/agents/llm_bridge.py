@@ -47,9 +47,22 @@ class LLMOutputInvalidError(Exception):
         self.details = details or {}
 
 
-def estimate_cost_usd(provider: str, prompt: str, content: str) -> float:
-    """Rough cost estimate based on a 4-characters-per-token heuristic."""
-    tokens = (len(prompt) + len(content or "")) // 4
+def estimate_cost_usd(
+    provider: str,
+    prompt: str,
+    content: str,
+    prompt_tokens: Optional[int] = None,
+    completion_tokens: Optional[int] = None,
+) -> float:
+    """Estimate the cost of a call.
+
+    The provider's own token counters are used when available; otherwise a
+    4-characters-per-token heuristic is applied.
+    """
+    if prompt_tokens is not None and completion_tokens is not None:
+        tokens = int(prompt_tokens) + int(completion_tokens)
+    else:
+        tokens = (len(prompt) + len(content or "")) // 4
     if provider == "zai":
         rate = settings.zai_price_per_mtok_usd
     elif provider == "ollama":
@@ -172,8 +185,18 @@ def call_model(
         }
 
     provider_error: Optional[str] = None
+    # The schema is part of the prompt: the model must use the exact field
+    # names of the contract, otherwise its answer cannot be validated.
+    effective_prompt = (
+        f"{prompt}\n\n"
+        "Schéma JSON attendu — utilise exactement ces noms de champs, "
+        "et n'ajoute aucun champ :\n"
+        f"{schema_hint}"
+    )
     try:
-        result = llm_client.generate(prompt=prompt, schema_hint=schema_hint)
+        result = llm_client.generate(
+            prompt=effective_prompt, schema_hint=schema_hint
+        )
     except Exception as exc:  # pragma: no cover - defensive, client already catches
         provider_error = str(exc)
         result = {"provider_error": provider_error}
@@ -183,8 +206,12 @@ def call_model(
 
     content = result.get("content") or ""
     cached = bool(result.get("cached"))
+    prompt_tokens = result.get("prompt_tokens")
+    completion_tokens = result.get("completion_tokens")
     duration_ms = round((time.perf_counter() - start) * 1000, 2)
-    cost_usd = estimate_cost_usd(provider, prompt, content)
+    cost_usd = estimate_cost_usd(
+        provider, effective_prompt, content, prompt_tokens, completion_tokens
+    )
 
     if provider_error:
         raise LLMUnavailableError(
@@ -230,7 +257,10 @@ def call_model(
     return {
         "data": validated.model_dump(mode="json"),
         "provider": provider,
+        "model": result.get("model") or llm_config.model_for(provider),
         "latency_ms": duration_ms,
         "estimated_cost_usd": cost_usd,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
         "cached": cached,
     }

@@ -92,10 +92,11 @@ class RoomAgent(BaseAgent):
             prompt=prompt,
             output_model=RoomSelectionOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )
 
-        self._check_consistency(outcome.output, selected)
+        self._check_consistency(outcome.model_output or outcome.output, selected)
         return outcome
 
     def book_rooms(self, ctx: AgentContext) -> AgentOutcome:
@@ -148,6 +149,7 @@ class RoomAgent(BaseAgent):
             prompt=prompt,
             output_model=BookingResultOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )
 

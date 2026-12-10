@@ -9,7 +9,7 @@ An agent is a bounded component with:
 Agents never write to the database directly: they call allowlisted tools.
 """
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Type
+from typing import Any, Dict, List, Optional, Tuple, Type
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -45,6 +45,8 @@ class AgentOutcome:
     estimated_cost_usd: float = 0.0
     fallback: bool = False
     notes: List[str] = field(default_factory=list)
+    # Raw answer of the model, before the deterministic facts are restored.
+    model_output: Optional[Dict[str, Any]] = None
 
 
 class BaseAgent:
@@ -79,12 +81,17 @@ class BaseAgent:
         output_model: Type[BaseModel],
         offline_value: Dict[str, Any],
         ctx: AgentContext,
+        narrative_fields: Tuple[str, ...] = (),
     ) -> AgentOutcome:
         """Ask the model layer for a structured answer and validate it.
 
         Offline mode uses the deterministic substitute, validated by the same
         schema. Any schema mismatch raises `LLMOutputInvalidError`, which the
         orchestrator turns into a failed step with no side effect.
+
+        `narrative_fields` lists the fields the model is allowed to fill. The
+        factual fields always come from the deterministic tools: the models
+        propose, the code decides and records (spec §2.3).
         """
         schema_hint = output_model.model_json_schema()
         try:
@@ -120,16 +127,26 @@ class BaseAgent:
                 estimated_cost_usd=0.0,
                 fallback=True,
                 notes=list(ctx.notes),
+                model_output=None,
             )
         except LLMOutputInvalidError:
             # Propagate: the orchestrator rejects the step without side effect.
             raise
 
+        model_data = result["data"]
+        merged = dict(offline_value)
+        for name in narrative_fields:
+            value = model_data.get(name)
+            if value:
+                merged[name] = value
+        final = output_model.model_validate(merged)
+
         return AgentOutcome(
-            output=result["data"],
+            output=final.model_dump(mode="json"),
             provider=result["provider"],
             latency_ms=result["latency_ms"],
             estimated_cost_usd=result["estimated_cost_usd"],
             fallback=bool(result.get("fallback")),
             notes=list(ctx.notes),
+            model_output=model_data,
         )

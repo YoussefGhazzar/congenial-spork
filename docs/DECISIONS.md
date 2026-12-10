@@ -99,6 +99,18 @@
 - **Scope / consequence**: The `LLM_CALL` audit row is written by the orchestrator *after* the step, so it survives the savepoint rollback.
 - **Date**: 2026-12-10.
 
+### 19. Ollama Cloud as the online provider, with a configurable model identifier
+- **Decision**: `LLM_MODE` selects the provider (`offline` by default, `ollama`, `zai`). The Ollama Cloud endpoint is the official OpenAI-compatible `https://ollama.com/v1` and the model identifier is configured with `OLLAMA_CLOUD_MODEL`, defaulting to `glm-5.3-flash` after being verified against `GET /v1/models`. The API key is read from `OLLAMA_CLOUD_API_KEY` in `backend/.env`, which is git-ignored.
+- **Reason**: The provider abstraction existed but the model was hardcoded to `"default"`, the `ollama` mode referenced a non-existent attribute (`ollama_cloud_base_url`) and the schema was never sent to the model, so the online mode could not work. The model identifier was verified against the account instead of being assumed.
+- **Scope / consequence**: `LLM_MODE=offline` remains the default, so the test suite and the eight-minute demonstration need neither a key nor a network. `backend/scripts/check_ollama_cloud.py` and the opt-in `tests/test_ollama_cloud.py` verify the provider without ever printing the key.
+- **Date**: 2026-12-10.
+
+### 20. In online mode the model fills the narrative, the code keeps the facts
+- **Decision**: Each agent declares the narrative fields the model may fill (`rationale`, `notes`). The factual fields of an agent output — selected rooms, assignment counts, camera coverage, seat identifiers — always come from the allowlisted deterministic tools.
+- **Reason**: The specification states that "the models propose, the code decides and records". Letting a hosted model decide which rooms are booked or how many students are seated would make the demo non-reproducible and could conflict with the database constraints.
+- **Scope / consequence**: The plan produced online and the plan produced offline carry the same facts and differ only in their justification text. A model answer that contradicts the real state of the database is still rejected with `PLAN_INCONSISTENT`.
+- **Date**: 2026-12-10.
+
 ## How to add a decision
 
 When a new technical choice is made, append an entry with:

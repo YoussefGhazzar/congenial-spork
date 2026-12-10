@@ -90,6 +90,7 @@ class AllocationAgent(BaseAgent):
             prompt=prompt,
             output_model=AllocationProposalOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )
         return outcome
@@ -123,6 +124,7 @@ class AllocationAgent(BaseAgent):
             prompt=prompt,
             output_model=AllocationAppliedOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )
 

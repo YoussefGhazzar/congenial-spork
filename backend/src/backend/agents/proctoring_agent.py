@@ -92,6 +92,7 @@ class ProctoringAgent(BaseAgent):
             prompt=prompt,
             output_model=CoverageVerificationOutput,
             offline_value=offline_value,
+            narrative_fields=("notes",),
             ctx=ctx,
         )
 
@@ -126,5 +127,6 @@ class ProctoringAgent(BaseAgent):
             prompt=prompt,
             output_model=ProctoringSessionsOutput,
             offline_value=offline_value,
+            narrative_fields=("rationale",),
             ctx=ctx,
         )

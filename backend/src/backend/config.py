@@ -23,13 +23,17 @@ class Settings(BaseSettings):
     llm_mode: str = "offline"  # "zai", "ollama", or "offline"
     zai_api_key: str = ""
     zai_base_url: str = "https://api.z.ai/api/paas/v4"
+    zai_model: str = "GLM-5.3"
     ollama_cloud_api_key: str = ""
     ollama_cloud_base_url: str = "https://ollama.com/v1"
+    # Model identifier verified against GET {OLLAMA_CLOUD_BASE_URL}/models.
+    ollama_cloud_model: str = "glm-5.3-flash"
 
     # Cost ceilings (AC-I4: latency and cost of every model call are measured)
     zai_price_per_mtok_usd: float = 0.50
     ollama_price_per_mtok_usd: float = 0.0
     llm_max_latency_ms: int = 15000
+    llm_max_tokens: int = 4096
 
     # Demo / debug
     environment: str = "development"

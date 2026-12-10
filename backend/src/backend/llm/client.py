@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 import httpx
 
+from backend.config import settings
 from backend.llm.cache import response_cache
 from backend.llm.config import llm_config
 from backend.llm.fallback import fallback_llm
@@ -17,15 +18,21 @@ class LLMClient:
     """
 
     def __init__(self, mode: Optional[str] = None):
-        self.mode = (mode or llm_config.mode).lower()
+        # An explicit mode wins; otherwise the client follows the configured
+        # provider, so switching `LLM_MODE` takes effect without a rebuild.
+        self._mode_override = (mode or "").lower() or None
         self.timeout = httpx.Timeout(30.0, connect=5.0)
+
+    @property
+    def mode(self) -> str:
+        return self._mode_override or llm_config.mode
 
     def generate(
         self,
         prompt: str,
         schema_hint: Optional[str] = None,
         temperature: float = 0.0,
-        max_tokens: int = 1024,
+        max_tokens: Optional[int] = None,
         use_cache: bool = True,
     ) -> dict[str, Any]:
         if use_cache:
@@ -33,6 +40,9 @@ class LLMClient:
             if cached is not None:
                 cached["cached"] = True
                 return cached
+
+        if max_tokens is None:
+            max_tokens = settings.llm_max_tokens
 
         start = time.perf_counter()
         try:
@@ -45,6 +55,7 @@ class LLMClient:
                     prompt=prompt,
                     temperature=temperature,
                     max_tokens=max_tokens,
+                    model=llm_config.zai_model,
                 )
             elif self.mode == "ollama":
                 result = self._call_provider(
@@ -53,6 +64,7 @@ class LLMClient:
                     prompt=prompt,
                     temperature=temperature,
                     max_tokens=max_tokens,
+                    model=llm_config.ollama_model,
                 )
             else:
                 result = fallback_llm.generate(prompt, schema_hint)
@@ -77,16 +89,18 @@ class LLMClient:
         prompt: str,
         temperature: float,
         max_tokens: int,
+        model: Optional[str] = None,
     ) -> dict[str, Any]:
         if not api_key:
             raise RuntimeError(f"API key missing for provider {self.mode}")
 
+        model_id = model or llm_config.model_for(self.mode)
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
         payload = {
-            "model": "default",
+            "model": model_id,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": temperature,
             "max_tokens": max_tokens,
@@ -100,13 +114,14 @@ class LLMClient:
             response.raise_for_status()
             data = response.json()
 
-        content = (
-            data.get("choices", [{}])[0]
-            .get("message", {})
-            .get("content", "")
-        )
+        message = data.get("choices", [{}])[0].get("message", {}) or {}
+        content = message.get("content") or ""
+        usage = data.get("usage") or {}
         return {
             "content": content,
+            "model": data.get("model") or model_id,
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
             "raw_response": data,
             "provider": self.mode,
         }

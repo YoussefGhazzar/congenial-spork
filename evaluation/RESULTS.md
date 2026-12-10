@@ -174,3 +174,37 @@ Performed before any Block 2 change, on commit `080ab5e` (branch `feat/m1-block1
   2. Student learning loop UI.
   3. Single-command startup script and 8-minute rehearsal.
 - **Next action:** Block 3 — proctoring review console and student learning loop.
+
+---
+
+## Ollama Cloud provider (online mode)
+
+- **Status:** configured and verified against the live endpoint.
+- **Configuration:** `LLM_MODE=ollama`, `OLLAMA_CLOUD_BASE_URL=https://ollama.com/v1`,
+  `OLLAMA_CLOUD_MODEL=glm-5.3-flash`, key read from `OLLAMA_CLOUD_API_KEY` in
+  `backend/.env` (git-ignored, never committed).
+- **Model identifier verified** with `GET https://ollama.com/v1/models` — the
+  account exposes 27 models; `glm-5.3-flash` answers in ~1 s and returns strict
+  JSON.
+- **Defects found and fixed in the existing adapter** (the `ollama` mode had
+  never worked):
+  1. `LLMClient` hardcoded the model to `"default"` → now `LLMConfig.model_for()`.
+  2. `LLMConfig` had no `ollama_cloud_base_url` attribute → the call raised
+     `AttributeError` and silently fell back to the offline substitute.
+  3. The JSON schema was only a cache key and never reached the model → it is
+     now appended to the prompt, so the answers validate.
+  4. `LLMClient` captured the mode at import time → the mode is now resolved
+     per call, so switching `LLM_MODE` takes effect without a rebuild.
+- **Guardrail kept:** in online mode the model fills the declared narrative
+  fields only; the facts (rooms, seats, coverage) still come from the
+  deterministic tools.
+- **Tests:**
+
+| Test | Result | Evidence |
+|------|--------|----------|
+| Connectivity script | OK | `uv run python scripts/check_ollama_cloud.py` — 27 models, model present, completion 1 000 ms, 32/51 tokens, strict JSON |
+| Live provider tests | OK | `EDUMIND_RUN_LIVE_PROVIDER_TESTS=1 uv run pytest tests/test_ollama_cloud.py` — 4 passed |
+| Offline suite unchanged | OK | `uv run pytest -q` — 70 passed, 4 skipped (the live tests are opt-in) |
+| Online plan, approval and execution | OK | plan `awaiting_approval` → `approved` → `completed`, 10/10 steps succeeded against the live provider |
+| Frontend unit / build / E2E | OK | 13 passed · build OK · 5 Playwright passed |
+| Secret hygiene | OK | `git grep` finds the key in no tracked file; `backend/.env` is ignored |
