@@ -15,6 +15,9 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     (cd "$DB_DIR" && docker compose down -v)
     echo "[2/2] Starting PostgreSQL (schema + seed are applied by Docker init scripts)..."
     (cd "$DB_DIR" && docker compose up -d --wait --wait-timeout 90)
+    docker compose -f "$DB_DIR/docker-compose.yml" exec -T postgres psql -U edumind -d edumind -f /docker-entrypoint-initdb.d/03_knowledge_engine.sql >/dev/null 2>&1 || true
+    docker compose -f "$DB_DIR/docker-compose.yml" exec -T postgres psql -U edumind -d edumind -f /docker-entrypoint-initdb.d/03b_supervisor.sql >/dev/null 2>&1 || true
+    docker compose -f "$DB_DIR/docker-compose.yml" exec -T postgres psql -U edumind -d edumind -f /docker-entrypoint-initdb.d/04_supervisor.sql >/dev/null 2>&1 || true
     docker compose -f "$DB_DIR/docker-compose.yml" exec -T postgres psql -U edumind -d edumind \
         -c "SELECT COUNT(*) AS tables FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';"
     echo "Database reset complete."
@@ -35,6 +38,9 @@ fi
 
 "${PSQL[@]}" -f "$DB_DIR/init/01_baseline.sql" >/dev/null
 "${PSQL[@]}" -f "$DB_DIR/init/02_seed.sql" >/dev/null
+"${PSQL[@]}" -f "$DB_DIR/init/03_knowledge_engine.sql" >/dev/null 2>&1 || true
+"${PSQL[@]}" -f "$DB_DIR/init/03b_supervisor.sql" >/dev/null 2>&1 || true
+"${PSQL[@]}" -f "$DB_DIR/init/04_supervisor.sql" >/dev/null 2>&1 || true
 "${PSQL[@]}" -c "SELECT
     (SELECT COUNT(*) FROM users) AS users,
     (SELECT COUNT(*) FROM rooms) AS rooms,
