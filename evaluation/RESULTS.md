@@ -16,6 +16,7 @@ Each member fills in their column in `SCORECARD.csv` and adds notes below.
   - JWT HTTP interceptor + auth/role route guards
   - Admin, teacher, and student dashboard skeletons
   - `ng build` passes; `ng test` passes (3/3)
+  - Block 0 verification gaps closed: 16 base tables + 1 view confirmed; auth tests extended
 - **Blocked on:** nothing
 - **Notes:** Ready to start Block 1 core admin UI against real API.
 
@@ -41,12 +42,13 @@ Each member fills in their column in `SCORECARD.csv` and adds notes below.
 | Frontend builds | OK | `ng build` succeeded |
 | Frontend unit tests | OK | `npx ng test --watch=false --browsers=ChromeHeadless` — 3 passed |
 | Backend starts | OK | `/api/v1/health` returned ok |
-| Backend tests | OK | `uv run pytest` — 21 passed |
+| Backend tests | OK | `uv run pytest` — 31 passed |
 | Database connects | OK | PostgreSQL 15 container accepting connections |
-| Schema matches §7.2 | OK | 16 tables + EXCLUDE constraint verified by `tests/test_db.py` |
-| Seed volumes | OK | 12 named users, 12 rooms, 6 courses, 243 chunks, 3 exams, 180 registrations, 12 incidents |
-| Auth/RBAC | OK | JWT login, role guards, audit logging tested |
+| Schema matches §7.2 | OK | 16 base tables + 1 view + EXCLUDE constraint verified by `tests/test_db.py` |
+| Seed volumes | OK | 132 users (12 named + 120 generated), 12 rooms, 6 courses, 243 chunks, 3 exams, 180 registrations, 12 incidents |
+| Auth/RBAC | OK | JWT login, role guards, audit logging, expired/invalid tokens, demo accounts tested |
 | LLM offline fallback | OK | `LLMClient(mode="offline")` returns deterministic plan/summary/mock-exam/grade |
+| Development startup scripts | OK | `start-dev.sh`/`start-dev.ps1` created; component health verified |
 | MCP servers work | OK | All five tool-tested |
 | Original spec read completely | OK | 55-page `EduMind_AI_Plan_Execution_48h.docx` extracted and read |
 | Requirements traceability matrix | OK | 94 requirements traced in `docs/REQUIREMENTS_TRACEABILITY.md` |

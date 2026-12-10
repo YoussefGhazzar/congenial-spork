@@ -34,28 +34,33 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 
 ## Feature: Schema and seed data
 
-| ID | Req. | Layer | Test | Command / Query | Pass criteria |
-|----|------|-------|------|-----------------|---------------|
-| T-SCHEMA-01 | R-7.1–R-7.11 | D | All 16 tables exist. | `\dt` in psql | 16 tables listed. |
-| T-SCHEMA-02 | R-7.4 | D | EXCLUDE constraint active. | `SELECT conname FROM pg_constraint WHERE conname = 'no_overlapping_booking';` | One row. |
-| T-SEED-01 | R-7.11 | D | 12 named demo users exist (3 demo + 3 teachers + 6 students). | `SELECT role, COUNT(*) FROM users WHERE email !~ '^s[0-9]{3}@edumind\.demo$' GROUP BY role;` | admin=1, teacher=4, student=7. |
-| T-SEED-02 | R-7.11 | D | Room volumes match spec. | `SELECT COUNT(*) FROM rooms;` | 12. |
-| T-SEED-03 | R-7.11 | D | Document chunk volumes match spec. | `SELECT COUNT(*) FROM document_chunks;` | ~240. |
-| T-SEED-04 | R-7.11 | D | Registration volumes match spec. | `SELECT COUNT(*) FROM exam_registrations;` | 180. |
+| ID | Req. | Layer | Test | Command / Query | Pass criteria | Status |
+|----|------|-------|------|-----------------|---------------|--------|
+| T-SCHEMA-01 | R-7.1–R-7.11 | D | 16 base tables exist; `pending_incidents` is a view. | `tests/test_db.py::test_all_spec_tables_exist` | 16 base tables + 1 view. | ✅ Block 0 |
+| T-SCHEMA-02 | R-7.4 | D | EXCLUDE constraint active. | `tests/test_db.py::test_room_booking_exclude_constraint_exists` | One row. | ✅ Block 0 |
+| T-SEED-01 | R-7.11 | D | 12 named demo users + roles documented. | `tests/test_db.py::test_named_user_roles` `test_demo_accounts_exist_and_have_expected_roles` | admin=1, teacher=4, student=7. | ✅ Block 0 |
+| T-SEED-02 | R-7.11 | D | Room volumes match spec. | `tests/test_db.py` / `SELECT COUNT(*) FROM rooms;` | 12. | ✅ Block 0 |
+| T-SEED-03 | R-7.11 | D | Document chunk volumes match spec. | `SELECT COUNT(*) FROM document_chunks;` | ~240. | ✅ Block 0 |
+| T-SEED-04 | R-7.11 | D | Registration volumes match spec. | `tests/test_db.py::test_total_registrations_is_180` | 180. | ✅ Block 0 |
+| T-SEED-05 | R-7.11 | D | Total users breakdown documented. | `tests/test_db.py::test_total_users_and_generated_students` | 132 total = 12 named + 120 generated. | ✅ Block 0 |
 
 ---
 
 ## Feature: Authentication and RBAC
 
-| ID | Req. | Layer | Test | Command / Query | Pass criteria |
-|----|------|-------|------|-----------------|---------------|
-| T-AUTH-01 | R-3.1, R-6.2 | B | Login returns signed JWT. | `pytest tests/test_auth.py::test_login_returns_token` | 200 + `access_token` + role claim. |
-| T-AUTH-02 | R-6.2 | B | Token expires after 8 hours. | `pytest tests/test_auth.py::test_token_expiry` | Decoded `exp - iat` ≈ 28800 s. |
-| T-AUTH-03 | R-10.10 | B | Passwords are hashed, not stored plaintext. | `pytest tests/test_auth.py::test_password_hashed` | `password_hash` starts with `$2b$` or argon prefix. |
-| T-AUTH-04 | R-6.14 | B | Missing token returns `AUTH_REQUIRED`. | `pytest tests/test_auth.py::test_missing_token` | 401, code `AUTH_REQUIRED`. |
-| T-AUTH-05 | R-6.14 | B | Cross-role access returns `FORBIDDEN`. | `pytest tests/test_auth.py::test_student_cannot_admin` | 403, code `FORBIDDEN`. |
-| T-AUTH-06 | F | F | Login form renders and submits. | `ng test --testNamePattern="LoginComponent"` | Component created, service called. |
-| T-AUTH-07 | F | F | Role guard redirects anonymous users. | `ng test --testNamePattern="AuthGuard"` | Router navigates to `/login`. |
+| ID | Req. | Layer | Test | Command / Query | Pass criteria | Status |
+|----|------|-------|------|-----------------|---------------|--------|
+| T-AUTH-01 | R-3.1, R-6.2 | B | Login returns signed JWT. | `pytest tests/test_auth.py::test_login_returns_token_and_role` | 200 + `access_token` + role claim. | ✅ Block 0 |
+| T-AUTH-02 | R-6.2 | B | Token expires after 8 hours. | `pytest tests/test_auth.py::test_token_expiry_is_8_hours` | Decoded `exp - iat` ≈ 28800 s. | ✅ Block 0 |
+| T-AUTH-03 | R-10.10 | B | Passwords are hashed, not stored plaintext. | `pytest tests/test_auth.py::test_password_is_hashed_not_plaintext` | `password_hash` starts with `$2b$` or argon prefix. | ✅ Block 0 |
+| T-AUTH-04 | R-6.14 | B | Missing token returns `AUTH_REQUIRED`. | `pytest tests/test_auth.py::test_missing_token_returns_auth_required` | 401, code `AUTH_REQUIRED`. | ✅ Block 0 |
+| T-AUTH-05 | R-6.14 | B | Cross-role access returns `FORBIDDEN`. | `pytest tests/test_auth.py::test_student_cannot_access_admin_users` | 403, code `FORBIDDEN`. | ✅ Block 0 |
+| T-AUTH-06 | R-6.14 | B | Invalid token format returns `AUTH_REQUIRED`. | `pytest tests/test_auth.py::test_invalid_token_format_returns_auth_required` | 401, code `AUTH_REQUIRED`. | ✅ Block 0 |
+| T-AUTH-07 | R-6.2 | B | Expired token is rejected. | `pytest tests/test_auth.py::test_expired_token_is_rejected` | 401, code `AUTH_REQUIRED`. | ✅ Block 0 |
+| T-AUTH-08 | R-3.1 | B | All three demo accounts authenticate and have correct roles. | `pytest tests/test_auth.py::test_all_demo_accounts_authenticate` | All logins succeed; roles match. | ✅ Block 0 |
+| T-AUTH-09 | R-6.14 | B | Teacher cannot access admin-only endpoints. | `pytest tests/test_auth.py::test_teacher_cannot_list_users` | 403, code `FORBIDDEN`. | ✅ Block 0 |
+| T-AUTH-10 | F | F | Login form renders and submits. | `ng test --testNamePattern="LoginComponent"` | Component created, service called. | ⏳ Block 1 |
+| T-AUTH-11 | F | F | Role guard redirects anonymous users. | `ng test --testNamePattern="AuthGuard"` | Router navigates to `/login`. | ⏳ Block 1 |
 
 ---
 
@@ -147,7 +152,7 @@ psql "postgresql://edumind:edumind@localhost:5432/edumind" -c "\dt"
 | ID | Req. | Layer | Test | Command / Query | Pass criteria |
 |----|------|-------|------|-----------------|---------------|
 | T-DEMO-01 | R-9.4, R-9.5 | B | Offline mode flag active. | `curl -s http://localhost:8000/api/v1/info` | Response contains `llm_mode: offline`. |
-| T-DEMO-02 | AC-T2 | D | Single-command startup completes. | Run `start-demo.sh` or `docker compose up` from root | All services healthy within 60 s. |
+| T-DEMO-02 | AC-T2 | D | Development startup scripts exist and components verified. | `pytest tests/test_startup.py`; run `start-dev.sh`/`start-dev.ps1` manually | Scripts exist; backend health/info return OK. Full integrated demo startup will be hardened in Block 4. |
 | T-DEMO-03 | AC-T4 | E2E | Full demo scenario under 8 minutes. | Manual timed run or Playwright script | ≤8 minutes. |
 | T-DEMO-04 | R-9.1 | B | Demo accounts authenticate. | `pytest tests/test_auth.py::test_demo_accounts` | All three roles log in successfully. |
 

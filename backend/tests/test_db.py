@@ -4,6 +4,7 @@ from backend.db import engine
 
 
 def test_all_spec_tables_exist():
+    """There are exactly 16 base tables; pending_incidents is a view, not a table."""
     expected = {
         "users",
         "rooms",
@@ -23,13 +24,15 @@ def test_all_spec_tables_exist():
         "audit_log",
     }
     with engine.connect() as conn:
-        result = conn.execute(
+        rows = conn.execute(
             sa.text(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
+                "SELECT table_name, table_type FROM information_schema.tables WHERE table_schema = 'public'"
             )
-        )
-        tables = {row[0] for row in result}
-    assert expected.issubset(tables)
+        ).all()
+        base_tables = {row[0] for row in rows if row[1] == "BASE TABLE"}
+        views = {row[0] for row in rows if row[1] == "VIEW"}
+    assert expected == base_tables
+    assert "pending_incidents" in views
 
 
 def test_room_booking_exclude_constraint_exists():
@@ -47,7 +50,7 @@ def test_named_user_roles():
     with engine.connect() as conn:
         result = conn.execute(
             sa.text(
-                """
+                r"""
                 SELECT role, COUNT(*) FROM users
                 WHERE email LIKE '%@edumind.demo'
                   AND email !~ '^s[0-9]{3}@edumind\.demo$'
@@ -59,6 +62,35 @@ def test_named_user_roles():
     assert counts.get("admin") == 1
     assert counts.get("teacher") == 4  # 1 demo + 3 teachers
     assert counts.get("student") == 7  # 1 demo + 6 named students
+
+
+def test_total_users_and_generated_students():
+    """132 total users = 12 named + 120 generated students."""
+    with engine.connect() as conn:
+        total = conn.execute(sa.text("SELECT COUNT(*) FROM users")).scalar()
+        generated = conn.execute(
+            sa.text(r"SELECT COUNT(*) FROM users WHERE email ~ '^s[0-9]{3}@edumind\.demo$'")
+        ).scalar()
+        named = conn.execute(
+            sa.text(r"SELECT COUNT(*) FROM users WHERE email !~ '^s[0-9]{3}@edumind\.demo$'")
+        ).scalar()
+    assert total == 132
+    assert generated == 120
+    assert named == 12
+
+
+def test_demo_accounts_exist_and_have_expected_roles():
+    with engine.connect() as conn:
+        result = conn.execute(
+            sa.text(
+                "SELECT email, role FROM users WHERE email IN "
+                "('admin@edumind.demo', 'teacher@edumind.demo', 'student@edumind.demo')"
+            )
+        )
+        rows = {row[0]: row[1] for row in result}
+    assert rows["admin@edumind.demo"] == "admin"
+    assert rows["teacher@edumind.demo"] == "teacher"
+    assert rows["student@edumind.demo"] == "student"
 
 
 def test_demo_exam_has_120_registrations():

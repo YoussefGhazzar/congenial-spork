@@ -6,6 +6,6 @@ Agentic orchestrator + 4 agents,High,Not started,Not started,Not started,Visible
 Z.ai integration + offline fallback,High,Block 0 complete,Not started,Not started,LLMClient + deterministic offline fallback tested.
 Ollama Cloud integration,Medium,Configured,Not started,Not started,Separate provider configured; live test pending API key.
 Proctoring privacy compliance,High,Schema ready,Not started,Not started,No face biometrics no auto verdict; tables created.
-Testing and demo readiness,Medium,Block 0 tests passing,Not started,Not started,21 backend + 3 frontend tests passing.
+Testing and demo readiness,Medium,Block 0 tests passing,Not started,Not started,31 backend + 3 frontend tests passing; development startup scripts created.
 Security and secrets,High,Scanned clean,Not started,Not started,No secrets committed; demo password hashes are bcrypt.
 Documentation,Medium,In progress,In progress,In progress,Block 0 docs updated; feature docs in progress.
