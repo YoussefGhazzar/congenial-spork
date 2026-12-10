@@ -208,3 +208,27 @@ Performed before any Block 2 change, on commit `080ab5e` (branch `feat/m1-block1
 | Online plan, approval and execution | OK | plan `awaiting_approval` → `approved` → `completed`, 10/10 steps succeeded against the live provider |
 | Frontend unit / build / E2E | OK | 13 passed · build OK · 5 Playwright passed |
 | Secret hygiene | OK | `git grep` finds the key in no tracked file; `backend/.env` is ignored |
+
+---
+
+## Member 1 — final completion run (2026-12-10, sandbox verification)
+
+Environment: Linux sandbox, user-space PostgreSQL 15.19 (no Docker), Python 3.11 (uv), Node 24, Chromium 159.
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Backend tests | **113 passed, 4 skipped** (`uv run pytest`) | skipped = Ollama live tests (no API key — offline by design) |
+| Frontend build | OK | `ng build` completes |
+| Frontend unit tests | **25/25 SUCCESS** | `ng test --browsers=ChromeHeadless` |
+| Playwright E2E | **11/11 passed** | admin-flow (3), orchestrator (2+), learning/proctoring/audit (6) |
+| DB integrity | OK | 16 tables + EXCLUDE constraint verified by `test_db.py` |
+| Offline orchestrator workflow | OK | plan(6 steps)→approve→execute: create_exam/book_rooms/apply_allocation/open_sessions all succeeded, LLM_MODE=offline |
+| Learning loop | OK | summary grounded, blueprint 10Q, grading 6/14 with justifications, weaknesses, recommendation, progress |
+| Proctoring privacy | OK | no identity in queue, comment required, no sanction route, report aggregated |
+| Audit trail | OK | LOGIN/PLAN_*/BOOKING_CREATED/INCIDENT_REVIEWED/LLM_CALL rows present, read-only surface |
+
+### Remaining known limitations
+- Idempotency-key middleware (§6.1) not implemented; retry-safe creation is out of prototype scope.
+- Model-call rate limiting (§10.5) not implemented.
+- /rooms and /exams lists return plain arrays (no {total, items} envelope) — documented in traceability.
+- The seeded demo video clips are referenced paths only (no real media files); incidents are seeded rows.
