@@ -9,70 +9,81 @@ import { AuditService, AuditEntry } from '../../core/services/audit.service';
   standalone: true,
   imports: [CommonModule, DatePipe],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Journal d'audit</h1>
-        <p class="text-slate-600 text-sm">
-          Chaque écriture métier est tracée : acteur, action, entité, horodatage.
-          Le journal est en ajout seul — aucune modification ni suppression n'est possible.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Traçabilité</p>
+          <h1 class="page-title">Journal d'audit</h1>
+          <p class="text-slate-600 text-sm mt-1.5 max-w-2xl leading-relaxed">
+            Chaque écriture métier est tracée : acteur, action, entité, horodatage.
+            Le journal est en ajout seul — aucune modification ni suppression n'est possible.
+          </p>
+        </div>
       </div>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded">{{ error() }}</div>
+        <div class="alert-error">{{ error() }}</div>
       }
 
-      <div class="bg-white rounded shadow p-4 flex flex-wrap gap-3 items-end">
+      <div class="card flex flex-wrap items-end gap-3 p-5">
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Action</label>
-          <select
-            [value]="actionFilter()"
-            (change)="onFilter($any($event.target).value)"
-            class="border rounded px-3 py-2 text-sm"
-          >
-            <option value="">Toutes</option>
+          <label class="label">Action</label>
+          <select [value]="actionFilter()" (change)="onFilter($any($event.target).value)" class="select w-56">
+            <option value="">Toutes les actions</option>
             @for (action of actions(); track action) {
               <option [value]="action">{{ action }}</option>
             }
           </select>
         </div>
-        <span class="text-sm text-slate-500">{{ total() }} entrée(s)</span>
+        <div class="ml-auto text-sm text-ink-500">
+          <span class="badge-slate">{{ total() }} entrée(s)</span>
+        </div>
       </div>
 
-      <div class="bg-white rounded shadow overflow-x-auto" data-testid="audit-table">
-        <table class="min-w-full">
-          <thead>
-            <tr class="bg-slate-100 text-left text-sm font-semibold text-slate-700">
-              <th class="px-4 py-2">Horodatage</th>
-              <th class="px-4 py-2">Action</th>
-              <th class="px-4 py-2">Entité</th>
-              <th class="px-4 py-2">Charge utile</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of entries(); track entry.id) {
-              <tr class="border-t text-sm align-top">
-                <td class="px-4 py-2 whitespace-nowrap">{{ entry.created_at | date:'short' }}</td>
-                <td class="px-4 py-2 font-medium">{{ entry.action }}</td>
-                <td class="px-4 py-2">{{ entry.entity }}</td>
-                <td class="px-4 py-2 text-xs text-slate-600 max-w-md truncate" [title]="payload(entry)">
-                  {{ payload(entry) }}
-                </td>
+      <div class="table-wrap" data-testid="audit-table">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Horodatage</th>
+                <th>Action</th>
+                <th>Entité</th>
+                <th>Charge utile</th>
               </tr>
-            } @empty {
-              <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Aucune entrée.</td></tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (entry of entries(); track entry.id) {
+                <tr class="align-top">
+                  <td class="whitespace-nowrap text-ink-500">{{ entry.created_at | date:'short' }}</td>
+                  <td><span class="badge-blue">{{ entry.action }}</span></td>
+                  <td class="text-ink-600">{{ entry.entity }}</td>
+                  <td class="max-w-md">
+                    <code class="block truncate rounded-md bg-ink-50 px-2 py-1 font-mono text-xs text-ink-500" [title]="payload(entry)">{{ payload(entry) }}</code>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state border-0">
+                      <div class="empty-icon">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                      </div>
+                      <p class="text-sm font-semibold text-ink-700">Aucune entrée</p>
+                      <p class="text-sm text-ink-500">Les actions apparaîtront ici dès qu'elles seront exécutées.</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="flex items-center justify-between border-t border-ink-100 px-5 py-3">
+          <span class="text-xs text-ink-400">{{ entries().length }} / {{ total() }} affichée(s)</span>
+          <button (click)="loadMore()" [disabled]="entries().length >= total()" class="btn-secondary btn-sm">
+            Charger plus
+          </button>
+        </div>
       </div>
-
-      <button
-        (click)="loadMore()"
-        [disabled]="entries().length >= total()"
-        class="text-sm text-blue-600 hover:underline disabled:opacity-50"
-      >
-        Charger plus
-      </button>
     </div>
   `,
 })

@@ -49,7 +49,7 @@ async def start_conversation(
     """Start a tutoring conversation for a course (optionally with a teacher
     assistant configuration); the opening turn is grounded and Socratic."""
     try:
-        conversation = tutor_service.start_conversation(
+        conversation = await tutor_service.start_conversation(
             db, current_user, payload.course_id, payload.assistant_id
         )
     except tutor_service.TutorError as exc:
@@ -111,7 +111,7 @@ async def send_message(
     """Send a student message; the tutor reply is grounded with citations and
     the Socratic state machine advances deterministically."""
     try:
-        turn = tutor_service.send_student_message(
+        turn = await tutor_service.send_student_message(
             db, current_user, conversation_id, payload.text
         )
     except tutor_service.TutorError as exc:
@@ -132,7 +132,7 @@ async def generate_exercise(
 ):
     """Generate a personalized exercise targeting a weak concept."""
     try:
-        return tutor_service.generate_exercise(
+        return await tutor_service.generate_exercise(
             db, current_user, course_id, (payload or {}).get("focus_concept")
         )
     except tutor_service.TutorError as exc:

@@ -20,6 +20,9 @@ from sqlalchemy.orm import Session
 
 from backend.audit import log_audit
 from backend.knowledge.retrieval import hybrid_retrieve
+from backend.llm.client import llm_client
+from backend.llm.config import llm_config
+from backend.llm.prompts import TUTOR_SYSTEM_PROMPT
 from backend.models import Course, MockAttempt, MockExam, SkillScore, User
 from backend.models_knowledge import (
     TeacherAssistant,
@@ -121,7 +124,7 @@ def build_learning_context(db: Session, user: User, course: Course) -> Dict[str,
 # ---------------------------------------------------------------------------
 # Conversations
 # ---------------------------------------------------------------------------
-def start_conversation(
+async def start_conversation(
     db: Session,
     user: User,
     course_id: uuid.UUID,
@@ -155,7 +158,9 @@ def start_conversation(
     db.add(conversation)
     db.flush()
 
-    opening = _compose_tutor_turn(db, conversation, course, user, engine, context)
+    opening = await _compose_tutor_turn(
+        db, conversation, course, user, engine, context
+    )
     db.add(
         TutorMessage(
             conversation_id=conversation.id,
@@ -224,7 +229,7 @@ def _own_conversation(db: Session, user: User, conversation_id: uuid.UUID):
     return conversation
 
 
-def send_student_message(
+async def send_student_message(
     db: Session,
     user: User,
     conversation_id: uuid.UUID,
@@ -258,6 +263,9 @@ def send_student_message(
     engine.state = SocraticState(conversation.socratic_state or "probe")
     engine.transition(quality)
 
+    # prior turns (before this new message) become the model conversation history
+    history = _history_messages(db, conversation.id)
+
     db.add(
         TutorMessage(
             conversation_id=conversation.id,
@@ -269,7 +277,16 @@ def send_student_message(
     )
 
     # 3. grounded tutor reply with citations from the knowledge base
-    turn = _compose_tutor_turn(db, conversation, course, user, engine, context)
+    turn = await _compose_tutor_turn(
+        db,
+        conversation,
+        course,
+        user,
+        engine,
+        context,
+        student_message=text,
+        history=history,
+    )
     db.add(
         TutorMessage(
             conversation_id=conversation.id,
@@ -300,22 +317,91 @@ def send_student_message(
         "socratic_state": engine.state.value,
         "reply": turn["content"],
         "citations": turn["citations"],
+        "provider": turn.get("provider"),
+        "model": turn.get("model"),
+        "fallback": turn.get("fallback", False),
     }
 
 
-def _compose_tutor_turn(
+def _history_messages(db: Session, conversation_id: uuid.UUID) -> List[dict]:
+    """Recent conversation turns in chat-completion format (tutor → assistant)."""
+    rows = (
+        db.query(TutorMessage)
+        .filter(TutorMessage.conversation_id == conversation_id)
+        .order_by(TutorMessage.created_at)
+        .all()
+    )
+    history: List[dict] = []
+    for m in rows[-12:]:
+        if not (m.content or "").strip():
+            continue
+        role = "assistant" if m.role == "tutor" else "user"
+        history.append({"role": role, "content": m.content})
+    return history
+
+
+def _usable_model_text(result: dict) -> Optional[str]:
+    """Return model text only when a real provider answered successfully."""
+    if result.get("provider_error") or result.get("fallback"):
+        return None
+    content = result.get("content")
+    if isinstance(content, str) and content.strip():
+        return content.strip()
+    return None
+
+
+def _build_tutor_prompt(
+    course: Course,
+    context: Dict[str, Any],
+    directive: str,
+    retrieval: list,
+    student_message: Optional[str],
+) -> str:
+    """User prompt combining the strategy, real learning context and grounding."""
+    weaknesses = ", ".join(context["weaknesses"][:5]) or "aucune faiblesse détectée"
+    lines = [
+        f"Cours : {course.code} — {course.title}",
+        f"Maîtrise globale estimée : {context['overall_mastery']}",
+        f"Questions déjà travaillées : {context['answered_questions']}",
+        f"Points faibles issus des épreuves blanches : {weaknesses}",
+        "",
+        directive.strip(),
+        "",
+    ]
+    if retrieval:
+        lines.append("Extraits du cours (source de vérité, ne rien inventer) :")
+        for i, r in enumerate(retrieval, start=1):
+            page = f" (p. {r.page})" if getattr(r, "page", None) else ""
+            lines.append(f"[{i}] {r.document_title}{page} : {r.content[:500]}")
+        lines.append("")
+    if student_message:
+        lines.append(f"Message de l'étudiant : {student_message}")
+        lines.append("Rédige la prochaine réplique du tuteur.")
+    else:
+        lines.append(
+            "C'est le premier tour : accueille brièvement l'étudiant puis pose ta "
+            "première question socratique."
+        )
+    return "\n".join(lines)
+
+
+async def _compose_tutor_turn(
     db: Session,
     conversation: TutorConversation,
     course: Course,
     user: User,
     engine: SocraticEngine,
     context: Dict[str, Any],
+    student_message: Optional[str] = None,
+    history: Optional[List[dict]] = None,
 ) -> Dict[str, Any]:
-    """Compose the tutor's turn: Socratic directive + grounded passages.
+    """Compose the tutor's turn: Socratic directive + grounded, model-written reply.
 
-    The strategy directive comes from the ported SocraticEngine; the content
-    is grounded in retrieved chunks (or the student's own weaknesses when no
-    indexed material matches).
+    The strategy directive comes from the ported SocraticEngine. When a live
+    provider is configured the reply is written by the model from the retrieved
+    chunks and the student's real learning context. In offline mode (or if the
+    provider fails) the deterministic grounded reply is used instead — never a
+    fabricated claim that the model succeeded.
     """
     topic_hint = ", ".join(context["weaknesses"][:3]) or course.title
     retrieval = hybrid_retrieve(db, course.id, topic_hint, top_k=2)
@@ -330,6 +416,8 @@ def _compose_tutor_turn(
     ]
 
     directive = engine.get_prompt_directive()
+
+    # Deterministic, always-available grounded body (offline + fallback path).
     if retrieval:
         grounding = "\n\n".join(
             f"[{i + 1}] {r.document_title}"
@@ -337,18 +425,52 @@ def _compose_tutor_turn(
             + f" : {r.content[:300]}"
             for i, r in enumerate(retrieval)
         )
-        content = (
+        fallback_content = (
             f"{directive.strip()}\n\n"
             f"Appuie-toi sur les passages suivants du cours {course.code} :\n"
             f"{grounding}"
         )
     else:
-        content = (
+        fallback_content = (
             f"{directive.strip()}\n\n"
             f"Points de révision issus de tes épreuves blanches : "
             f"{', '.join(context['weaknesses'][:3]) or 'aucun signal de faiblesse pour l’instant'}."
         )
-    return {"content": content, "citations": citations}
+
+    if llm_config.is_offline():
+        return {
+            "content": fallback_content,
+            "citations": citations,
+            "provider": "offline",
+            "model": None,
+            "fallback": True,
+        }
+
+    prompt = _build_tutor_prompt(
+        course, context, directive, retrieval, student_message
+    )
+    result = await llm_client.generate_async(
+        prompt=prompt,
+        system_prompt=TUTOR_SYSTEM_PROMPT,
+        history=history or [],
+    )
+    model_text = _usable_model_text(result)
+    if model_text:
+        return {
+            "content": f"{directive.strip()}\n\n{model_text}",
+            "citations": citations,
+            "provider": result.get("provider") or llm_config.mode,
+            "model": result.get("model"),
+            "fallback": False,
+        }
+
+    return {
+        "content": fallback_content,
+        "citations": citations,
+        "provider": result.get("provider") or llm_config.mode,
+        "model": result.get("model"),
+        "fallback": True,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -396,13 +518,18 @@ def review_plan(db: Session, user: User, course_id: uuid.UUID) -> dict:
 # ---------------------------------------------------------------------------
 # Exercise generation grounded in the knowledge base + student weaknesses
 # ---------------------------------------------------------------------------
-def generate_exercise(
+async def generate_exercise(
     db: Session,
     user: User,
     course_id: uuid.UUID,
     focus_concept: Optional[str] = None,
 ) -> dict:
-    """One personalized exercise targeting a weak concept, grounded in chunks."""
+    """One personalized exercise targeting a weak concept, grounded in chunks.
+
+    The exercise is written by the configured model when a live provider is
+    available; otherwise a deterministic template is used. Either way it stays
+    grounded in the course's retrieved passages.
+    """
     course = db.get(Course, course_id)
     if course is None:
         raise TutorError("Course not found", {"code": "COURSE_NOT_FOUND"})
@@ -413,9 +540,10 @@ def generate_exercise(
     )
     retrieval = hybrid_retrieve(db, course_id, target, top_k=2)
 
+    citation = None
     if retrieval:
         source = retrieval[0]
-        question = (
+        template = (
             f"Explique avec tes mots : « {source.content[:200]}… » — et donne un exemple "
             f"de ta propre initiative."
         )
@@ -425,10 +553,34 @@ def generate_exercise(
             "snippet": source.content[:200],
         }
     else:
-        question = (
+        template = (
             f"Définis « {target} » avec tes mots et donne un exemple d'application."
         )
-        citation = None
+
+    exercise = template
+    provider = "offline"
+    if not llm_config.is_offline():
+        grounding = "\n".join(
+            f"[{i}] {r.document_title}"
+            + (f" (p. {r.page})" if r.page else "")
+            + f" : {r.content[:500]}"
+            for i, r in enumerate(retrieval, start=1)
+        )
+        prompt = (
+            f"Cours : {course.code} — {course.title}\n"
+            f"Concept ciblé : {target}\n"
+            f"Maîtrise estimée de l'étudiant : {context['overall_mastery']}\n"
+            f"Extraits du cours :\n{grounding or '(aucun extrait indexé)'}\n\n"
+            "Rédige UN seul exercice personnalisé (2-3 phrases maximum) qui fait "
+            "travailler ce concept à l'étudiant. Ne donne pas la solution."
+        )
+        result = await llm_client.generate_async(
+            prompt=prompt, system_prompt=TUTOR_SYSTEM_PROMPT
+        )
+        model_text = _usable_model_text(result)
+        if model_text:
+            exercise = model_text
+            provider = result.get("provider") or llm_config.mode
 
     log_audit(
         db,
@@ -436,13 +588,15 @@ def generate_exercise(
         "TUTOR_EXERCISE_GENERATED",
         "course",
         course_id,
-        {"target_concept": target, "grounded": bool(retrieval)},
+        {"target_concept": target, "grounded": bool(retrieval), "provider": provider},
     )
     db.commit()
     return {
-        "exercise": question,
+        "exercise": exercise,
         "target_concept": target,
         "grounded": bool(retrieval),
         "citation": citation,
         "student_mastery": context["overall_mastery"],
+        "provider": provider,
+        "fallback": provider == "offline",
     }

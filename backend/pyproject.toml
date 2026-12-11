@@ -22,6 +22,11 @@ dependencies = [
     "opencv-python-headless>=5.1.0.95",
 ]
 
+[project.optional-dependencies]
+cv = [
+    "ultralytics>=8.3.0",
+]
+
 [project.scripts]
 backend = "backend:main"
 

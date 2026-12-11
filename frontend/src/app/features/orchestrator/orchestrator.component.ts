@@ -10,184 +10,182 @@ import { AgentPlan } from '../../core/models/agent-plan.model';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Orchestrateur</h1>
-        <p class="text-slate-600 text-sm mb-4">
-          Décrivez une intention métier : l'orchestrateur construit un plan d'étapes visible,
-          puis l'exécution est soumise à validation humaine.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Agents autonomes</p>
+          <h1 class="page-title">Orchestrateur</h1>
+          <p class="page-subtitle">
+            Décrivez une intention métier : l'orchestrateur construit un plan d'étapes visible,
+            puis l'exécution est soumise à validation humaine.
+          </p>
+        </div>
       </div>
 
-      <form [formGroup]="requestForm" (ngSubmit)="generatePlan()" class="bg-white rounded shadow p-4 space-y-4">
+      <form [formGroup]="requestForm" (ngSubmit)="generatePlan()" class="card p-5">
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Intention (langage naturel)</label>
+          <label class="label">Intention (langage naturel)</label>
           <textarea
             formControlName="text"
             rows="2"
-            class="w-full border border-slate-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="input resize-none"
             placeholder="Organise l'examen de manipulation de données du 14 mars pour 120 étudiants."
           ></textarea>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Date</label>
-            <input type="date" formControlName="date" class="w-full border border-slate-300 rounded px-3 py-2" />
+            <label class="label">Date</label>
+            <input type="date" formControlName="date" class="input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Heure</label>
-            <input type="time" formControlName="start_time" class="w-full border border-slate-300 rounded px-3 py-2" />
+            <label class="label">Heure</label>
+            <input type="time" formControlName="start_time" class="input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Durée (min)</label>
-            <input type="number" formControlName="duration_min" class="w-full border border-slate-300 rounded px-3 py-2" />
+            <label class="label">Durée (min)</label>
+            <input type="number" formControlName="duration_min" class="input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Étudiants</label>
-            <input type="number" formControlName="student_count" class="w-full border border-slate-300 rounded px-3 py-2" />
+            <label class="label">Étudiants</label>
+            <input type="number" formControlName="student_count" class="input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Cours</label>
-            <input type="text" formControlName="course_id" class="w-full border border-slate-300 rounded px-3 py-2" />
+            <label class="label">Cours</label>
+            <input type="text" formControlName="course_id" class="input" />
           </div>
         </div>
 
-        <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" formControlName="camera_required" class="h-4 w-4" />
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
+          <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
+            <input type="checkbox" formControlName="camera_required" class="checkbox" />
             Caméra obligatoire
           </label>
-          <button
-            type="submit"
-            [disabled]="requestForm.invalid || loading()"
-            class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded disabled:opacity-50"
-          >
+          <button type="submit" [disabled]="requestForm.invalid || loading()" class="btn-primary">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" /></svg>
             {{ loading() ? 'Construction du plan...' : 'Construire le plan' }}
           </button>
         </div>
       </form>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded" data-testid="orchestrator-error">{{ error() }}</div>
+        <div class="alert-error" data-testid="orchestrator-error">{{ error() }}</div>
       }
 
       @if (plan(); as p) {
-        <div class="bg-white rounded shadow p-4" data-testid="plan">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-lg font-semibold">Plan {{ p.intent }}</h2>
+        <div class="card" data-testid="plan">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">Plan {{ p.intent }}</h2>
+              <p class="section-subtitle">{{ p.request_text }}</p>
+            </div>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-500">Mode modèle : {{ p.llm_mode }}</span>
-              <span
-                class="px-2 py-1 rounded text-xs font-semibold"
-                [ngClass]="statusClass(p.status)"
-                data-testid="plan-status"
-              >{{ p.status }}</span>
+              <span class="text-xs text-ink-400">Mode modèle : {{ p.llm_mode }}</span>
+              <span class="badge" [ngClass]="statusClass(p.status)" data-testid="plan-status">{{ p.status }}</span>
             </div>
           </div>
-          <p class="text-sm text-slate-600 mb-3">{{ p.request_text }}</p>
-
-          @if (p.attention_points.length > 0) {
-            <div class="bg-amber-50 border border-amber-200 rounded p-3 mb-4">
-              <h3 class="font-medium text-amber-900 mb-1">Points d'attention</h3>
-              <ul class="list-disc list-inside text-sm text-amber-900">
-                @for (point of p.attention_points; track point) {
-                  <li>{{ point }}</li>
-                }
-              </ul>
-            </div>
-          }
-
-          <div class="space-y-2" data-testid="plan-steps">
-            @for (step of p.steps; track step.id) {
-              <div class="border border-slate-200 rounded p-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-xs flex items-center justify-center">{{ step.id }}</span>
-                    <span class="font-medium text-sm">{{ step.agent }}</span>
-                    <span class="text-slate-500 text-sm">{{ step.action }}</span>
-                  </div>
-                  <div class="flex items-center gap-2 text-xs">
-                    @if (step.requires_approval) {
-                      <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800">validation requise</span>
+          <div class="card-body">
+            @if (p.attention_points.length > 0) {
+              <div class="alert-warn mb-4">
+                <div>
+                  <h3 class="mb-1 font-semibold text-amber-900">Points d'attention</h3>
+                  <ul class="list-inside list-disc space-y-0.5 text-sm text-amber-900">
+                    @for (point of p.attention_points; track point) {
+                      <li>{{ point }}</li>
                     }
-                    @if (step.duration_ms !== null && step.duration_ms !== undefined) {
-                      <span class="text-slate-500">{{ step.duration_ms }} ms</span>
-                    }
-                    <span class="px-2 py-0.5 rounded font-semibold" [ngClass]="statusClass(step.status)">{{ step.status }}</span>
-                  </div>
+                  </ul>
                 </div>
-                <p class="text-sm text-slate-600 mt-1">{{ step.description }}</p>
-                @if (step.error) {
-                  <p class="text-sm text-red-700 mt-1">
-                    <span class="font-semibold">{{ step.error.code }}</span> — {{ step.error.message }}
-                  </p>
-                }
-                @if (step.output) {
-                  <details class="mt-2">
-                    <summary class="text-xs text-blue-700 cursor-pointer">Sortie de l'agent</summary>
-                    <pre class="mt-1 bg-slate-50 rounded p-2 text-xs overflow-auto max-h-48">{{ format(step.output) }}</pre>
-                  </details>
-                }
+              </div>
+            }
+
+            <div class="space-y-2" data-testid="plan-steps">
+              @for (step of p.steps; track step.id) {
+                <div class="border border-ink-200 rounded-xl p-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{{ step.id }}</span>
+                      <span class="text-sm font-semibold text-ink-800">{{ step.agent }}</span>
+                      <span class="text-sm text-ink-500">{{ step.action }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                      @if (step.requires_approval) {
+                        <span class="badge-purple">validation requise</span>
+                      }
+                      @if (step.duration_ms !== null && step.duration_ms !== undefined) {
+                        <span class="text-ink-400">{{ step.duration_ms }} ms</span>
+                      }
+                      <span class="badge" [ngClass]="statusClass(step.status)">{{ step.status }}</span>
+                    </div>
+                  </div>
+                  <p class="mt-1 text-sm text-ink-600">{{ step.description }}</p>
+                  @if (step.error) {
+                    <p class="mt-1 text-sm text-red-700">
+                      <span class="font-semibold">{{ step.error.code }}</span> — {{ step.error.message }}
+                    </p>
+                  }
+                  @if (step.output) {
+                    <details class="mt-2">
+                      <summary class="cursor-pointer text-xs font-medium text-brand-700">Sortie de l'agent</summary>
+                      <pre class="code-block mt-1 max-h-48 overflow-auto">{{ format(step.output) }}</pre>
+                    </details>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (p.status === 'awaiting_approval') {
+              <div class="mt-4 border-t border-ink-100 pt-4">
+                <label class="label">Commentaire de validation</label>
+                <input
+                  type="text"
+                  [value]="comment()"
+                  (input)="comment.set($any($event.target).value)"
+                  class="input mb-3"
+                  placeholder="Décision administrative et remarques"
+                />
+                <div class="flex flex-wrap gap-2">
+                  <button (click)="approve('approve')" [disabled]="busy()" class="btn-success" data-testid="approve-button">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                    Approuver le plan
+                  </button>
+                  <button (click)="approve('reject')" [disabled]="busy()" class="btn-secondary" data-testid="reject-button">
+                    Refuser
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (p.status === 'approved') {
+              <div class="mt-4 border-t border-ink-100 pt-4">
+                <button (click)="execute()" [disabled]="busy()" class="btn-primary" data-testid="execute-button">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" /></svg>
+                  Exécuter le plan
+                </button>
+                <p class="mt-2 text-sm text-ink-500">
+                  Les étapes d'écriture réservent les salles, appliquent le plan de salle et ouvrent les sessions de surveillance.
+                </p>
               </div>
             }
           </div>
-
-          @if (p.status === 'awaiting_approval') {
-            <div class="mt-4 border-t border-slate-200 pt-4">
-              <label class="block text-sm font-medium text-slate-700 mb-1">Commentaire de validation</label>
-              <input
-                type="text"
-                [value]="comment()"
-                (input)="comment.set($any($event.target).value)"
-                class="w-full border border-slate-300 rounded px-3 py-2 mb-3"
-                placeholder="Décision administrative et remarques"
-              />
-              <div class="flex gap-2">
-                <button
-                  (click)="approve('approve')"
-                  [disabled]="busy()"
-                  class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded disabled:opacity-50"
-                  data-testid="approve-button"
-                >Approuver le plan</button>
-                <button
-                  (click)="approve('reject')"
-                  [disabled]="busy()"
-                  class="bg-slate-600 hover:bg-slate-700 text-white font-medium py-2 px-4 rounded disabled:opacity-50"
-                  data-testid="reject-button"
-                >Refuser</button>
-              </div>
-            </div>
-          }
-
-          @if (p.status === 'approved') {
-            <div class="mt-4 border-t border-slate-200 pt-4">
-              <button
-                (click)="execute()"
-                [disabled]="busy()"
-                class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded disabled:opacity-50"
-                data-testid="execute-button"
-              >Exécuter le plan</button>
-              <p class="text-sm text-slate-600 mt-2">
-                Les étapes d'écriture réservent les salles, appliquent le plan de salle et ouvrent les sessions de surveillance.
-              </p>
-            </div>
-          }
         </div>
 
-        <div class="bg-white rounded shadow p-4" data-testid="plan-trace">
-          <h2 class="text-lg font-semibold mb-3">Trace d'exécution</h2>
-          <ol class="space-y-1 text-sm">
-            @for (event of p.trace; track $index) {
-              <li class="flex gap-2">
-                <span class="text-slate-400 font-mono text-xs">{{ event.at | date: 'HH:mm:ss' }}</span>
-                <span class="font-medium">{{ event.event }}</span>
-                @if (event.step_id) {
-                  <span class="text-slate-500">étape {{ event.step_id }} · {{ event.agent }}</span>
-                }
-              </li>
-            }
-          </ol>
+        <div class="card" data-testid="plan-trace">
+          <div class="card-header">
+            <h2 class="section-title">Trace d'exécution</h2>
+          </div>
+          <div class="card-body">
+            <ol class="space-y-1 text-sm">
+              @for (event of p.trace; track $index) {
+                <li class="flex gap-2">
+                  <span class="font-mono text-xs text-ink-400">{{ event.at | date: 'HH:mm:ss' }}</span>
+                  <span class="font-medium text-ink-800">{{ event.event }}</span>
+                  @if (event.step_id) {
+                    <span class="text-ink-500">étape {{ event.step_id }} · {{ event.agent }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </div>
         </div>
       }
     </div>
@@ -298,20 +296,20 @@ export class OrchestratorComponent implements OnInit {
       case 'succeeded':
       case 'completed':
       case 'approved':
-        return 'bg-green-100 text-green-800';
+        return 'badge-green';
       case 'failed':
       case 'rejected':
-        return 'bg-red-100 text-red-800';
+        return 'badge-red';
       case 'running':
       case 'executing':
-        return 'bg-blue-100 text-blue-800';
+        return 'badge-blue';
       case 'skipped':
       case 'cancelled':
-        return 'bg-amber-100 text-amber-800';
+        return 'badge-amber';
       case 'awaiting_approval':
-        return 'bg-purple-100 text-purple-800';
+        return 'badge-purple';
       default:
-        return 'bg-slate-100 text-slate-700';
+        return 'badge-slate';
     }
   }
 }

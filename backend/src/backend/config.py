@@ -20,10 +20,19 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480  # 8 hours per spec
 
     # AI providers
-    llm_mode: str = "offline"  # "zai", "ollama", or "offline"
+    llm_mode: str = "offline"  # "local", "zai", "ollama", or "offline"
     zai_api_key: str = ""
     zai_base_url: str = "https://api.z.ai/api/paas/v4"
     zai_model: str = "GLM-5.3"
+
+    # Ollama running on the local machine (native /api/chat, no API key).
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3.5:4b"
+    ollama_timeout_seconds: float = 120.0
+    ollama_temperature: float = 0.3
+    ollama_context_window: int = 4096
+
+    # Ollama Cloud (hosted, OpenAI-compatible endpoint).
     ollama_cloud_api_key: str = ""
     ollama_cloud_base_url: str = "https://ollama.com/v1"
     # Model identifier verified against GET {OLLAMA_CLOUD_BASE_URL}/models.

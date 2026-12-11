@@ -24,7 +24,8 @@ from backend.models_knowledge import (
     VideoAsset,
     VideoEvidence,
 )
-from backend.video.detectors import analyse_video, save_evidence_snapshot
+from backend.video.detectors import save_evidence_snapshot
+from backend.video.enhanced import analyse_video_enhanced
 
 MAX_VIDEO_BYTES = 200 * 1024 * 1024  # 200 MB
 ALLOWED_VIDEO_TYPES = {"mp4", "avi", "mov", "mkv", "webm"}
@@ -174,7 +175,7 @@ def run_video_job(db: Session, job: ProcessingJob) -> None:
     try:
         asset.status = "processing"
         db.commit()
-        events = analyse_video(asset.file_path)
+        events = analyse_video_enhanced(asset.file_path)
         job.progress = 0.7
         db.commit()
 
@@ -265,21 +266,26 @@ def promote_evidence_to_incident(
     asset = db.get(VideoAsset, evidence.video_id)
     session = db.get(ProctoringSession, asset.session_id) if asset else None
 
-    indicator_type = (
-        "second_presence"
-        if evidence.detector == "second_presence"
-        else "prolonged_inactivity"
-    )
+    detector_to_indicator = {
+        "second_presence": "second_presence",
+        "silhouette_absent": "silhouette_absent",
+        "prolonged_inactivity": "prolonged_inactivity",
+        "place_occlusion": "place_occlusion",
+        "optical_flow_shift": "place_occlusion",
+    }
+    indicator_type = detector_to_indicator.get(evidence.detector)
     if indicator_type not in ALLOWED_INDICATOR_TYPES:
         raise VideoError(
             "Detector output cannot be mapped to an allowed indicator type",
             {"detector": evidence.detector},
         )
 
+    confidence = float(evidence.confidence or 0.0)
+    severity = "high" if confidence >= 0.8 else "medium" if confidence >= 0.5 else "low"
     incident = ProctoringIncident(
         session_id=session.id,
         type=indicator_type,
-        severity="medium",
+        severity=severity,
         confidence=evidence.confidence,
         clip_ref=evidence.image_path or asset.file_path if asset else "",
         seat_label=f"VID-{evidence.timestamp_label}",
@@ -304,6 +310,10 @@ def promote_evidence_to_incident(
     db.commit()
     db.refresh(evidence)
     return evidence
+
+
+def get_video_asset(db: Session, video_id: uuid.UUID) -> Optional[VideoAsset]:
+    return db.get(VideoAsset, video_id)
 
 
 def list_video_evidence(db: Session, video_id: uuid.UUID) -> List[dict]:

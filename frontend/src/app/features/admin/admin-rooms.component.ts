@@ -10,75 +10,102 @@ import { Room } from '../../core/models/room.model';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto">
-      <h1 class="text-2xl font-bold mb-4">Salles et disponibilité</h1>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Ressources</p>
+          <h1 class="page-title">Salles et disponibilité</h1>
+          <p class="page-subtitle">Filtrez les salles par bâtiment, capacité et équipements pour préparer vos affectations.</p>
+        </div>
+      </div>
 
-      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="card grid grid-cols-1 gap-4 p-5 md:grid-cols-4 md:items-end">
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Bâtiment</label>
-          <input type="text" formControlName="building" class="w-full border rounded px-3 py-2" placeholder="Sciences" />
+          <label class="label">Bâtiment</label>
+          <input type="text" formcontrolname="building" class="input" placeholder="Sciences" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Capacité min.</label>
-          <input type="number" formControlName="min_capacity" class="w-full border rounded px-3 py-2" placeholder="30" />
+          <label class="label">Capacité min.</label>
+          <input type="number" formcontrolname="min_capacity" class="input" placeholder="30" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Équipements</label>
-          <input type="text" formControlName="features" class="w-full border rounded px-3 py-2" placeholder="pc, projector" />
+          <label class="label">Équipements</label>
+          <input type="text" formcontrolname="features" class="input" placeholder="pc, projector" />
         </div>
-        <div class="flex items-end">
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded">
+        <div>
+          <button type="submit" class="btn-primary w-full">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" /></svg>
             Filtrer
           </button>
         </div>
       </form>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded mb-4">{{ error() }}</div>
+        <div class="alert-error">{{ error() }}</div>
       }
 
-      @if (loading()) {
-        <p class="text-slate-500">Chargement…</p>
-      }
-
-      @if (!loading() && rooms().length > 0) {
-        <table class="min-w-full bg-white rounded shadow">
-          <thead>
-            <tr class="bg-slate-100 text-left text-sm font-semibold text-slate-700">
-              <th class="px-4 py-2">Code</th>
-              <th class="px-4 py-2">Bâtiment</th>
-              <th class="px-4 py-2">Capacité</th>
-              <th class="px-4 py-2">Caméra</th>
-              <th class="px-4 py-2">Équipements</th>
-              <th class="px-4 py-2">Disponible</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (room of rooms(); track room.id) {
-              <tr class="border-t text-sm">
-                <td class="px-4 py-2">{{ room.code }}</td>
-                <td class="px-4 py-2">{{ room.building }}</td>
-                <td class="px-4 py-2">{{ room.capacity }}</td>
-                <td class="px-4 py-2">{{ room.camera ? 'Oui' : 'Non' }}</td>
-                <td class="px-4 py-2">{{ room.features.join(', ') }}</td>
-                <td class="px-4 py-2">
-                  @if (room.available === true) {
-                    <span class="text-green-600 font-medium">Libre</span>
-                  } @else if (room.available === false) {
-                    <span class="text-red-600 font-medium">Occupée</span>
-                  } @else {
-                    <span class="text-slate-400">—</span>
-                  }
-                </td>
-              </tr>
+      <div class="table-wrap">
+        @if (loading()) {
+          <div class="space-y-3 p-6">
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <div class="skeleton h-10 w-full"></div>
             }
-          </tbody>
-        </table>
-      }
-
-      @if (!loading() && rooms().length === 0 && !error()) {
-        <p class="text-slate-500">Aucune salle ne correspond aux critères.</p>
-      }
+          </div>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Bâtiment</th>
+                  <th>Capacité</th>
+                  <th>Caméra</th>
+                  <th>Équipements</th>
+                  <th>Disponible</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (room of rooms(); track room.id) {
+                  <tr>
+                    <td class="font-semibold text-ink-900">{{ room.code }}</td>
+                    <td>{{ room.building }}</td>
+                    <td>{{ room.capacity }}</td>
+                    <td>
+                      @if (room.camera) {
+                        <span class="badge-green"><span class="dot"></span>Oui</span>
+                      } @else {
+                        <span class="badge-slate">Non</span>
+                      }
+                    </td>
+                    <td class="text-ink-500">{{ room.features.join(', ') || '—' }}</td>
+                    <td>
+                      @if (room.available === true) {
+                        <span class="badge-green"><span class="dot"></span>Libre</span>
+                      } @else if (room.available === false) {
+                        <span class="badge-red"><span class="dot"></span>Occupée</span>
+                      } @else {
+                        <span class="text-ink-400">—</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state border-0">
+                        <div class="empty-icon">
+                          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" /></svg>
+                        </div>
+                        <p class="text-sm font-semibold text-ink-700">Aucune salle ne correspond aux critères</p>
+                        <p class="text-sm text-ink-500">Ajustez vos filtres pour élargir la recherche.</p>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
     </div>
   `,
 })

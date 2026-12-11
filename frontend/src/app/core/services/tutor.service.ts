@@ -27,9 +27,14 @@ export class TutorService {
   private http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/tutor`;
 
-  listConversations(): Observable<{ total: number; items: TutorConversationSummary[] }> {
+  listConversations(
+    courseId?: string
+  ): Observable<{ total: number; items: TutorConversationSummary[] }> {
+    const params: Record<string, string> = {};
+    if (courseId) params['course_id'] = courseId;
     return this.http.get<{ total: number; items: TutorConversationSummary[] }>(
-      `${this.apiUrl}/conversations`
+      `${this.apiUrl}/conversations`,
+      { params }
     );
   }
 

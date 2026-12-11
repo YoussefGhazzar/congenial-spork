@@ -12,96 +12,116 @@ import { KnowledgeDocument } from '../../core/models/knowledge.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Base de connaissances du cours</h1>
-        <p class="text-slate-600 text-sm">
-          Téléversez les supports de cours (PDF, TXT, MD ≤ 20 Mo) : ils sont découpés en passages
-          (algorithme RAGFlow), indexés par embeddings, et servent de sources citées aux réponses des étudiants.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Supports pédagogiques</p>
+          <h1 class="page-title">Base de connaissances du cours</h1>
+          <p class="page-subtitle">
+            Téléversez les supports de cours (PDF, TXT, MD ≤ 20 Mo) : ils sont découpés en passages,
+            indexés par embeddings et servent de sources citées aux réponses des étudiants.
+          </p>
+        </div>
       </div>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded" data-testid="knowledge-error">{{ error() }}</div>
+        <div class="alert-error" data-testid="knowledge-error">{{ error() }}</div>
       }
 
-      <!-- Course picker -->
-      <div class="bg-white rounded shadow p-4 flex flex-wrap gap-3 items-end">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Cours</label>
-          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="border rounded px-3 py-2 text-sm">
+      <div class="card flex flex-wrap items-end gap-4 p-5">
+        <div class="min-w-[16rem] flex-1">
+          <label class="label">Cours</label>
+          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="select">
             @for (course of courses(); track course.id) {
               <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
             }
           </select>
         </div>
-        <span class="text-sm text-slate-500">{{ documents().length }} document(s)</span>
+        <span class="badge-blue">{{ documents().length }} document(s)</span>
       </div>
 
-      <!-- Upload -->
-      <div class="bg-white rounded shadow p-4" data-testid="upload-form">
-        <label class="block text-sm font-medium text-slate-700 mb-2">Nouveau document</label>
-        <div class="flex flex-wrap gap-3 items-center">
-          <input
-            type="file"
-            accept=".pdf,.txt,.md"
-            (change)="onFileSelected($event)"
-            class="text-sm border rounded px-3 py-2"
-          />
-          <button
-            (click)="upload()"
-            [disabled]="!selectedFile() || uploading()"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-          >
-            {{ uploading() ? 'Téléversement + ingestion…' : 'Téléverser et indexer' }}
+      <div class="card-pad" data-testid="upload-form">
+        <div class="mb-3 flex items-center gap-2">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
+          </span>
+          <div>
+            <h2 class="section-title">Nouveau document</h2>
+            <p class="section-subtitle">Le traitement est asynchrone et entièrement tracé.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <input type="file" accept=".pdf,.txt,.md" (change)="onFileSelected($event)" class="block w-full max-w-sm cursor-pointer rounded-xl border border-ink-200 bg-ink-50/50 text-sm text-ink-500 file:mr-3 file:border-0 file:bg-brand-600 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700" />
+          <button (click)="upload()" [disabled]="!selectedFile() || uploading()" class="btn-primary">
+            @if (uploading()) {
+              <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4Z"></path></svg>
+              Téléversement + ingestion…
+            } @else {
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848Z" /></svg>
+              Téléverser et indexer
+            }
           </button>
         </div>
-        <p class="text-xs text-slate-500 mt-2">
-          Validation : type et taille contrôlés ; empreinte SHA-256 enregistrée ; traitement asynchrone tracé.
-        </p>
+        <p class="hint">Validation : type et taille contrôlés ; empreinte SHA-256 enregistrée.</p>
       </div>
 
-      <!-- Documents -->
-      <div class="bg-white rounded shadow overflow-x-auto" data-testid="document-list">
-        <table class="min-w-full">
-          <thead>
-            <tr class="bg-slate-100 text-left text-sm font-semibold text-slate-700">
-              <th class="px-4 py-2">Titre</th>
-              <th class="px-4 py-2">Type</th>
-              <th class="px-4 py-2">Taille</th>
-              <th class="px-4 py-2">Passages</th>
-              <th class="px-4 py-2">Statut</th>
-              <th class="px-4 py-2">Job</th>
-              <th class="px-4 py-2">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (doc of documents(); track doc.id) {
-              <tr class="border-t text-sm">
-                <td class="px-4 py-2">{{ doc.title }}</td>
-                <td class="px-4 py-2 uppercase">{{ doc.file_type }}</td>
-                <td class="px-4 py-2">{{ doc.file_size_bytes / 1024 | number:'1.0-0' }} Ko</td>
-                <td class="px-4 py-2">{{ doc.chunk_count }}</td>
-                <td class="px-4 py-2">
-                  <span class="px-2 py-0.5 rounded text-xs font-semibold" [ngClass]="statusClass(doc.status)">{{ doc.status }}</span>
-                </td>
-                <td class="px-4 py-2 text-xs text-slate-500">
-                  {{ doc.job?.status }}{{ doc.job?.attempts ? ' (' + doc.job?.attempts + ' essai(s))' : '' }}
-                  @if (doc.job?.error_message) {
-                    <div class="text-red-500 max-w-xs truncate" [title]="doc.job?.error_message">{{ doc.job?.error_message }}</div>
-                  }
-                </td>
-                <td class="px-4 py-2">
-                  @if (doc.status === 'failed') {
-                    <button (click)="reingest(doc)" class="text-blue-600 hover:underline text-sm">Réessayer</button>
-                  }
-                </td>
+      <div class="table-wrap" data-testid="document-list">
+        <div class="card-header">
+          <h2 class="section-title">Documents indexés</h2>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Titre</th>
+                <th>Type</th>
+                <th>Taille</th>
+                <th>Passages</th>
+                <th>Statut</th>
+                <th>Job</th>
+                <th>Action</th>
               </tr>
-            } @empty {
-              <tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Aucun document indexé pour ce cours.</td></tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (doc of documents(); track doc.id) {
+                <tr>
+                  <td class="font-semibold text-ink-900">{{ doc.title }}</td>
+                  <td class="uppercase text-ink-500">{{ doc.file_type }}</td>
+                  <td>{{ doc.file_size_bytes / 1024 | number:'1.0-0' }} Ko</td>
+                  <td>{{ doc.chunk_count }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="statusClass(doc.status)">{{ doc.status }}</span>
+                  </td>
+                  <td class="text-xs text-ink-500">
+                    {{ doc.job?.status }}{{ doc.job?.attempts ? ' (' + doc.job?.attempts + ' essai(s))' : '' }}
+                    @if (doc.job?.error_message) {
+                      <div class="max-w-xs truncate text-rose-500" [title]="doc.job?.error_message">{{ doc.job?.error_message }}</div>
+                    }
+                  </td>
+                  <td>
+                    @if (doc.status === 'failed') {
+                      <button (click)="reingest(doc)" class="link-action">Réessayer</button>
+                    } @else {
+                      <span class="text-xs text-ink-400">—</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state border-0">
+                      <div class="empty-icon">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
+                      </div>
+                      <p class="text-sm font-semibold text-ink-700">Aucun document indexé pour ce cours</p>
+                      <p class="text-sm text-ink-500">Téléversez un support pour démarrer l'indexation.</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   `,
@@ -179,8 +199,8 @@ export class TeacherKnowledgeComponent implements OnInit {
   }
 
   statusClass(status: string): string {
-    if (status === 'ready') return 'bg-emerald-100 text-emerald-800';
-    if (status === 'failed') return 'bg-red-100 text-red-700';
-    return 'bg-amber-100 text-amber-800';
+    if (status === 'ready') return 'badge-green';
+    if (status === 'failed') return 'badge-red';
+    return 'badge-amber';
   }
 }

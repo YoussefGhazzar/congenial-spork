@@ -12,112 +12,113 @@ import { AskResponse, SearchResponse } from '../../core/models/knowledge.model';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Base de connaissances du cours</h1>
-        <p class="text-slate-600 text-sm">
-          Recherche hybride (vectorielle + plein texte) dans les supports indexés du cours.
-          Les réponses citent leurs sources — sans source, la plateforme refuse de répondre.
-        </p>
-      </div>
-
-      @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded" data-testid="knowledge-error">{{ error() }}</div>
-      }
-
-      <!-- Course picker -->
-      <div class="bg-white rounded shadow p-4 flex flex-wrap gap-3 items-end">
+    <div class="page-wrap">
+      <div class="page-header">
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Cours</label>
-          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="border rounded px-3 py-2 text-sm">
-            @for (course of courses(); track course.id) {
-              <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
-            }
-          </select>
+          <p class="eyebrow">Recherche académique</p>
+          <h1 class="page-title">Base de connaissances du cours</h1>
+          <p class="page-subtitle">
+            Recherche hybride (vectorielle + plein texte) dans les supports indexés du cours.
+            Les réponses citent leurs sources — sans source, la plateforme refuse de répondre.
+          </p>
         </div>
       </div>
 
-      <!-- Search + ask -->
-      <div class="bg-white rounded shadow p-4 space-y-4" data-testid="search-form">
-        <div class="flex flex-wrap gap-2">
-          <input
-            type="text"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-            placeholder="Rechercher dans les supports du cours…"
-            class="flex-1 border border-slate-300 rounded px-3 py-2 text-sm"
-          />
-          <button
-            (click)="search()"
-            [disabled]="query().length < 2 || searching()"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-          >
+      @if (error()) {
+        <div class="alert-error" data-testid="knowledge-error">{{ error() }}</div>
+      }
+
+      <div class="card p-5">
+        <label class="label">Cours</label>
+        <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="select max-w-md">
+          @for (course of courses(); track course.id) {
+            <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="card-pad" data-testid="search-form">
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <div class="relative flex-1">
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+            <input
+              type="text"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+              placeholder="Rechercher dans les supports du cours…"
+              class="input pl-10"
+            />
+          </div>
+          <button (click)="search()" [disabled]="query().length < 2 || searching()" class="btn-secondary">
             {{ searching() ? 'Recherche…' : 'Rechercher' }}
           </button>
-          <button
-            (click)="ask()"
-            [disabled]="query().length < 2 || asking()"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-          >
+          <button (click)="ask()" [disabled]="query().length < 2 || asking()" class="btn-success">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" /></svg>
             {{ asking() ? 'Rédaction…' : 'Demander (avec sources)' }}
           </button>
         </div>
       </div>
 
-      <!-- Search results -->
       @if (results(); as r) {
-        <section class="bg-white rounded shadow p-4" data-testid="search-results">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg font-semibold">Passages retrouvés</h2>
-            <span class="text-xs text-slate-500">
-              {{ r.total }} résultat(s) — mode {{ r.mode }} : vectoriel + plein texte (fusion RRF)
-            </span>
+        <section class="card" data-testid="search-results">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">Passages retrouvés</h2>
+              <p class="section-subtitle">{{ r.total }} résultat(s) — mode {{ r.mode }} : vectoriel + plein texte (fusion RRF)</p>
+            </div>
           </div>
-          <div class="space-y-2">
+          <div class="card-body space-y-2">
             @for (item of r.items; track item.chunk_id) {
-              <div class="border border-slate-200 rounded p-3">
-                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
-                  <span class="px-2 py-0.5 rounded bg-slate-100 font-medium">{{ item.channel === 'vector' ? 'vecteur' : 'texte' }}</span>
-                  <span>{{ item.document_title }}</span>
+              <div class="rounded-xl border border-ink-200 p-3">
+                <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-ink-500">
+                  <span class="badge" [ngClass]="item.channel === 'vector' ? 'badge-blue' : 'badge-slate'">{{ item.channel === 'vector' ? 'vecteur' : 'texte' }}</span>
+                  <span class="font-medium text-ink-600">{{ item.document_title }}</span>
                   @if (item.page) { <span>p. {{ item.page }}</span> }
-                  <span>score {{ item.score | number:'1.0-3' }}</span>
+                  <span class="ml-auto font-mono">score {{ item.score | number:'1.0-3' }}</span>
                 </div>
-                <p class="text-sm text-slate-700">{{ item.content }}</p>
+                <p class="text-sm leading-relaxed text-ink-700">{{ item.content }}</p>
               </div>
             } @empty {
-              <p class="text-sm text-slate-400">Aucun passage trouvé.</p>
+              <p class="text-sm text-ink-400">Aucun passage trouvé.</p>
             }
           </div>
         </section>
       }
 
-      <!-- Grounded answer -->
       @if (answer(); as a) {
-        <section class="bg-white rounded shadow p-4" data-testid="grounded-answer">
-          <h2 class="text-lg font-semibold mb-2">Réponse ancrée dans les sources</h2>
-          <p class="text-sm text-slate-700 whitespace-pre-line mb-4">{{ a.answer }}</p>
-
-          <h3 class="font-medium text-slate-700 mb-2">Sources citées</h3>
-          <div class="space-y-2">
-            @for (citation of a.citations; track citation.chunk_id) {
-              <div class="border-l-4 border-emerald-400 bg-emerald-50 rounded p-2 text-sm">
-                <p class="font-medium text-emerald-900">
-                  {{ citation.document_title }}@if (citation.page) { — page {{ citation.page }} }
-                </p>
-                <p class="text-slate-600">{{ citation.snippet }}</p>
-              </div>
-            }
+        <section class="card" data-testid="grounded-answer">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">Réponse ancrée dans les sources</h2>
+              <p class="section-subtitle">Chaque affirmation est adossée à un extrait du cours.</p>
+            </div>
+            <span class="badge-green"><span class="dot"></span>sourcée</span>
           </div>
-          <p class="text-xs text-slate-500 mt-3">
-            Garantie : {{ a.grounding.retrieved_chunks }} passage(s) mobilisé(s) ;
-            réponse extraite des sources (jamais inventée sans ancrage).
-          </p>
+          <div class="card-body">
+            <p class="whitespace-pre-line text-sm leading-relaxed text-ink-700">{{ a.answer }}</p>
+            <h3 class="mb-2 mt-5 text-sm font-bold uppercase tracking-wide text-ink-400">Sources citées</h3>
+            <div class="space-y-2">
+              @for (citation of a.citations; track citation.chunk_id) {
+                <div class="border-l-4 border-mint-400 rounded-r-lg bg-mint-50 p-3 text-sm">
+                  <p class="font-semibold text-mint-700">
+                    {{ citation.document_title }}@if (citation.page) { — page {{ citation.page }} }
+                  </p>
+                  <p class="mt-0.5 text-ink-600">{{ citation.snippet }}</p>
+                </div>
+              }
+            </div>
+            <p class="mt-4 text-xs text-ink-400">
+              Garantie : {{ a.grounding.retrieved_chunks }} passage(s) mobilisé(s) ;
+              réponse extraite des sources (jamais inventée sans ancrage).
+            </p>
+          </div>
         </section>
       }
 
       @if (refused()) {
-        <div class="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded text-sm" data-testid="refusal">
-          Aucun passage indexé ne correspond : la plateforme refuse de répondre sans source.
+        <div class="alert-warn" data-testid="refusal">
+          <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+          <span>Aucun passage indexé ne correspond : la plateforme refuse de répondre sans source.</span>
         </div>
       }
     </div>

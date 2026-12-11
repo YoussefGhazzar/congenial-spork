@@ -17,141 +17,130 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Tuteur pédagogique</h1>
-        <p class="text-slate-600 text-sm">
-          Le tuteur suit la méthode socratique : il questionne, guide par indices, confronte les idées
-          reçues — et s'appuie sur les supports de cours indexés et tes résultats réels d'épreuves blanches.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Accompagnement IA</p>
+          <h1 class="page-title">Tuteur pédagogique</h1>
+          <p class="page-subtitle">
+            Le tuteur suit la méthode socratique : il questionne, guide par indices et confronte les idées
+            reçues — en s'appuyant sur les supports indexés et tes résultats réels.
+          </p>
+        </div>
       </div>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded" data-testid="tutor-error">{{ error() }}</div>
+        <div class="alert-error" data-testid="tutor-error">{{ error() }}</div>
       }
 
-      <!-- Course + start -->
-      <div class="bg-white rounded shadow p-4 flex flex-wrap gap-3 items-end" data-testid="tutor-setup">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Cours</label>
-          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="border rounded px-3 py-2 text-sm">
+      <div class="card flex flex-col gap-3 p-5 sm:flex-row sm:flex-wrap sm:items-end" data-testid="tutor-setup">
+        <div class="min-w-[16rem] flex-1">
+          <label class="label">Cours</label>
+          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="select">
             @for (course of courses(); track course.id) {
               <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
             }
           </select>
         </div>
-        <button
-          (click)="start()"
-          [disabled]="!selectedCourseId() || loading()"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-        >
-          Démarrer une séance
-        </button>
-        <button
-          (click)="loadReviewPlan()"
-          [disabled]="!selectedCourseId()"
-          class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium py-2 px-4 rounded"
-        >
-          Plan de révision (FSRS)
-        </button>
-        <button
-          (click)="generateExercise()"
-          [disabled]="!selectedCourseId() || loading()"
-          class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-        >
-          Exercice personnalisé
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button (click)="start()" [disabled]="!selectedCourseId() || loading()" class="btn-primary">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" /></svg>
+            Démarrer une séance
+          </button>
+          <button (click)="loadReviewPlan()" [disabled]="!selectedCourseId()" class="btn-secondary">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
+            Plan de révision (FSRS)
+          </button>
+          <button (click)="generateExercise()" [disabled]="!selectedCourseId() || loading()" class="btn-success">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.395m3.42 3.42a15.995 15.995 0 0 0 4.764-4.648l3.876-5.814a1.151 1.151 0 0 0-1.597-1.597L14.146 6.32a15.996 15.996 0 0 0-4.649 4.763m3.42 3.42a6.776 6.776 0 0 0-3.42-3.42" /></svg>
+            Exercice personnalisé
+          </button>
+        </div>
       </div>
 
-      <!-- Conversation -->
       @if (conversation(); as c) {
-        <section class="bg-white rounded shadow p-4" data-testid="tutor-conversation">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-lg font-semibold">{{ c.title }}</h2>
-            <span class="px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs font-semibold" data-testid="socratic-state">
-              état socratique : {{ c.socratic_state }}
-            </span>
+        <section class="card" data-testid="tutor-conversation">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">{{ c.title }}</h2>
+              <p class="section-subtitle">Une séance guidée, pas à pas.</p>
+            </div>
+            <span class="badge-purple" data-testid="socratic-state">état socratique : {{ c.socratic_state }}</span>
           </div>
-
-          <div class="space-y-3 max-h-[420px] overflow-y-auto mb-4" data-testid="tutor-messages">
-            @for (message of c.messages; track message.id) {
-              <div
-                class="rounded p-3 text-sm"
-                [ngClass]="message.role === 'student' ? 'bg-blue-50 ml-12' : 'bg-slate-50 mr-12'"
-              >
-                <div class="text-xs font-semibold mb-1" [ngClass]="message.role === 'student' ? 'text-blue-700' : 'text-slate-600'">
-                  {{ message.role === 'student' ? 'Moi' : 'Tuteur' }}
-                </div>
-                <p class="whitespace-pre-line text-slate-800">{{ message.content }}</p>
-                @if (message.citations.length) {
-                  <div class="mt-2 border-l-2 border-emerald-400 pl-2 text-xs text-slate-600">
-                    Sources :
-                    @for (citation of message.citations; track citation.snippet) {
-                      <div>{{ citation.document_title }}@if (citation.page) { — p. {{ citation.page }} }</div>
+          <div class="card-body">
+            <div class="mb-4 max-h-[440px] space-y-3 overflow-y-auto pr-1" data-testid="tutor-messages">
+              @for (message of c.messages; track message.id) {
+                <div class="max-w-[85%] rounded-2xl p-3 text-sm" [ngClass]="message.role === 'student' ? 'ml-auto bg-blue-50' : 'bg-ink-50'">
+                  <div class="mb-1 flex items-center gap-2 text-xs font-bold" [ngClass]="message.role === 'student' ? 'text-blue-700' : 'text-ink-500'">
+                    @if (message.role === 'student') {
+                      <span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100">M</span> Moi
+                    } @else {
+                      <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-brand-700">T</span> Tuteur
                     }
                   </div>
-                }
-              </div>
-            }
+                  <p class="whitespace-pre-line leading-relaxed text-ink-800">{{ message.content }}</p>
+                  @if (message.citations.length) {
+                    <div class="mt-2 border-l-2 border-mint-400 pl-2 text-xs text-ink-500">
+                      <span class="font-semibold">Sources :</span>
+                      @for (citation of message.citations; track citation.snippet) {
+                        <div>{{ citation.document_title }}@if (citation.page) { — p. {{ citation.page }} }</div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            <form (ngSubmit)="send()" class="flex gap-2">
+              <input type="text" [value]="draft()" (input)="draft.set($any($event.target).value)" placeholder="Votre réponse…" class="input flex-1" />
+              <button type="submit" [disabled]="!draft().trim() || sending()" class="btn-primary">
+                {{ sending() ? '…' : 'Envoyer' }}
+              </button>
+            </form>
           </div>
-
-          <form (ngSubmit)="send()" class="flex gap-2">
-            <input
-              type="text"
-              [value]="draft()"
-              (input)="draft.set($any($event.target).value)"
-              placeholder="Votre réponse…"
-              class="flex-1 border border-slate-300 rounded px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              [disabled]="!draft().trim() || sending()"
-              class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded disabled:opacity-50"
-            >
-              {{ sending() ? '…' : 'Envoyer' }}
-            </button>
-          </form>
         </section>
       }
 
-      <!-- Review plan -->
       @if (reviewPlan(); as plan) {
-        <section class="bg-white rounded shadow p-4" data-testid="review-plan">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-lg font-semibold">Plan de révision espacée</h2>
-            <span class="px-2 py-1 rounded text-xs font-semibold" [ngClass]="urgencyClass(plan.urgency.urgency)">
-              urgence : {{ plan.urgency.urgency }}
-            </span>
+        <section class="card" data-testid="review-plan">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">Plan de révision espacée</h2>
+              <p class="section-subtitle">Répétition espacée calibrée sur ta maîtrise réelle.</p>
+            </div>
+            <span class="badge" [ngClass]="urgencyClass(plan.urgency.urgency)">urgence : {{ plan.urgency.urgency }}</span>
           </div>
-          <p class="text-sm text-blue-900 bg-blue-50 rounded p-2 mb-3">{{ plan.urgency.recommendation }}</p>
-          <div class="space-y-1">
-            @for (concept of plan.concepts; track concept.concept) {
-              <div class="flex items-center gap-3 text-sm">
-                <span class="w-40 text-slate-700">{{ concept.concept }}</span>
-                <span class="text-xs text-slate-500">FSRS {{ concept.fsrs_rating }}/4</span>
-                <span class="text-xs text-slate-500">stabilité {{ concept.stability_days }} j</span>
-                <span class="text-xs text-slate-500">à revoir le {{ concept.due | date:'shortDate' }}</span>
-              </div>
-            } @empty {
-              <p class="text-sm text-slate-400">Passe une épreuve blanche pour construire ton plan de révision.</p>
-            }
+          <div class="card-body">
+            <div class="mb-3 rounded-xl border border-brand-100 bg-brand-50 p-3 text-sm text-brand-800">{{ plan.urgency.recommendation }}</div>
+            <div class="space-y-2">
+              @for (concept of plan.concepts; track concept.concept) {
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-ink-100 px-3 py-2 text-sm">
+                  <span class="font-medium text-ink-800">{{ concept.concept }}</span>
+                  <span class="badge-blue">FSRS {{ concept.fsrs_rating }}/4</span>
+                  <span class="text-xs text-ink-500">stabilité {{ concept.stability_days }} j</span>
+                  <span class="text-xs text-ink-500">à revoir le {{ concept.due | date:'shortDate' }}</span>
+                </div>
+              } @empty {
+                <p class="text-sm text-ink-400">Passe une épreuve blanche pour construire ton plan de révision.</p>
+              }
+            </div>
           </div>
         </section>
       }
 
-      <!-- Exercise -->
       @if (exercise(); as ex) {
-        <section class="bg-white rounded shadow p-4" data-testid="exercise">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-lg font-semibold">Exercice personnalisé</h2>
-            <span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-800">cible : {{ ex.target_concept }}</span>
+        <section class="card" data-testid="exercise">
+          <div class="card-header">
+            <h2 class="section-title">Exercice personnalisé</h2>
+            <span class="badge-amber">cible : {{ ex.target_concept }}</span>
           </div>
-          <p class="text-sm text-slate-800">{{ ex.exercise }}</p>
-          @if (ex.citation) {
-            <p class="text-xs text-slate-500 mt-2">
-              Source : {{ ex.citation.document_title }}@if (ex.citation.page) { — p. {{ ex.citation.page }} }
-            </p>
-          }
+          <div class="card-body">
+            <p class="text-sm leading-relaxed text-ink-800">{{ ex.exercise }}</p>
+            @if (ex.citation) {
+              <p class="mt-3 text-xs text-ink-400">
+                Source : {{ ex.citation.document_title }}@if (ex.citation.page) { — p. {{ ex.citation.page }} }
+              </p>
+            }
+          </div>
         </section>
       }
     </div>
@@ -271,9 +260,9 @@ export class StudentTutorComponent implements OnInit {
   }
 
   urgencyClass(urgency: string): string {
-    if (urgency === 'critical') return 'bg-red-100 text-red-700';
-    if (urgency === 'high') return 'bg-amber-100 text-amber-800';
-    if (urgency === 'normal') return 'bg-blue-100 text-blue-800';
-    return 'bg-slate-100 text-slate-600';
+    if (urgency === 'critical') return 'badge-red';
+    if (urgency === 'high') return 'badge-amber';
+    if (urgency === 'normal') return 'badge-blue';
+    return 'badge-slate';
   }
 }

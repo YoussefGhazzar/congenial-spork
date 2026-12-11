@@ -15,111 +15,129 @@ import { ProctoringSession } from '../../core/models/proctoring.model';
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-8">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Tableau de bord enseignant</h1>
-        <p class="text-slate-600 text-sm mb-4">
-          Bienvenue {{ user()?.full_name }} — vos cours, vos examens et la surveillance des épreuves.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Espace enseignant</p>
+          <h1 class="page-title">Tableau de bord</h1>
+          <p class="page-subtitle">Bienvenue {{ user()?.full_name }} — vos cours, vos examens et la surveillance des épreuves.</p>
+        </div>
       </div>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded">{{ error() }}</div>
+        <div class="alert-error">{{ error() }}</div>
       }
 
-      <!-- Teaching summary -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white rounded shadow p-4">
-          <h2 class="font-semibold mb-1 text-blue-700">{{ courses().length }} cours</h2>
-          <p class="text-sm text-slate-600">Cours actifs de l'établissement.</p>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
+          </div>
+          <div>
+            <div class="stat-value">{{ courses().length }}</div>
+            <div class="stat-label">Cours actifs de l'établissement</div>
+          </div>
         </div>
-        <div class="bg-white rounded shadow p-4">
-          <h2 class="font-semibold mb-1 text-blue-700">{{ exams().length }} examens</h2>
-          <p class="text-sm text-slate-600">Examens planifiés, brouillons ou publiés.</p>
+        <div class="stat-card">
+          <div class="stat-icon !bg-amber-50 !text-amber-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5.25h6M7.5 3.75h9A2.25 2.25 0 0 1 18.75 6v13.5A2.25 2.25 0 0 1 16.5 21.75h-9A2.25 2.25 0 0 1 5.25 19.5V6A2.25 2.25 0 0 1 7.5 3.75Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M9 16.5h6" /></svg>
+          </div>
+          <div>
+            <div class="stat-value">{{ exams().length }}</div>
+            <div class="stat-label">Examens planifiés, brouillons ou publiés</div>
+          </div>
         </div>
-        <div class="bg-white rounded shadow p-4">
-          <h2 class="font-semibold mb-1 text-blue-700">{{ pendingIncidents() }} incident(s)</h2>
-          <p class="text-sm text-slate-600">Incidents de surveillance en attente d'examen humain.</p>
+        <div class="stat-card">
+          <div class="stat-icon !bg-rose-50 !text-rose-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+          </div>
+          <div>
+            <div class="stat-value">{{ pendingIncidents() }}</div>
+            <div class="stat-label">Incidents en attente d'examen humain</div>
+          </div>
         </div>
       </div>
 
-      <!-- Courses -->
       <section>
-        <h2 class="text-lg font-semibold mb-3">Cours enseignés</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="section-title">Cours enseignés</h2>
+          <a routerLink="/teacher/knowledge" class="link-action">Gérer les supports</a>
+        </div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           @for (course of courses(); track course.id) {
-            <div class="bg-white rounded shadow p-4">
-              <h3 class="font-semibold text-blue-700">{{ course.code }}</h3>
-              <p class="text-sm text-slate-800">{{ course.title }}</p>
-              <p class="text-xs text-slate-500 mt-1">{{ course.documents }} document(s)</p>
+            <div class="card-pad card-hover">
+              <div class="mb-3 flex items-start justify-between gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-600">{{ course.code.slice(0, 2) }}</div>
+                <span class="badge-slate">{{ course.documents }} doc(s)</span>
+              </div>
+              <h3 class="font-bold text-ink-900">{{ course.code }}</h3>
+              <p class="mt-1 text-sm text-ink-500">{{ course.title }}</p>
             </div>
           } @empty {
-            <p class="text-sm text-slate-500">Aucun cours.</p>
+            <div class="card-pad text-sm text-ink-500">Aucun cours.</div>
           }
         </div>
       </section>
 
-      <!-- Exams -->
-      <section class="bg-white rounded shadow overflow-x-auto">
-        <h2 class="text-lg font-semibold m-4">Examens à venir</h2>
-        <table class="min-w-full">
-          <thead>
-            <tr class="bg-slate-100 text-left text-sm font-semibold text-slate-700">
-              <th class="px-4 py-2">Titre</th>
-              <th class="px-4 py-2">Date</th>
-              <th class="px-4 py-2">Durée</th>
-              <th class="px-4 py-2">Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (exam of exams(); track exam.id) {
-              <tr class="border-t text-sm">
-                <td class="px-4 py-2">{{ exam.title }}</td>
-                <td class="px-4 py-2">{{ exam.starts_at | date:'short' }}</td>
-                <td class="px-4 py-2">{{ exam.duration_min }} min</td>
-                <td class="px-4 py-2 capitalize">{{ exam.status }}</td>
+      <section class="table-wrap">
+        <div class="card-header">
+          <h2 class="section-title">Examens à venir</h2>
+          <a routerLink="/orchestrator" class="link-action">Planifier un examen</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Titre</th>
+                <th>Date</th>
+                <th>Durée</th>
+                <th>Statut</th>
               </tr>
-            } @empty {
-              <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Aucun examen.</td></tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (exam of exams(); track exam.id) {
+                <tr>
+                  <td class="font-semibold text-ink-900">{{ exam.title }}</td>
+                  <td>{{ exam.starts_at | date:'short' }}</td>
+                  <td>{{ exam.duration_min }} min</td>
+                  <td><span class="badge-blue capitalize">{{ exam.status }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="py-8 text-center text-ink-400">Aucun examen.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <!-- Proctoring sessions -->
-      <section class="bg-white rounded shadow p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-lg font-semibold">Sessions de surveillance</h2>
-          <a routerLink="/proctoring" class="text-sm text-blue-600 hover:underline">
-            Ouvrir la console de surveillance →
-          </a>
+      <section class="card-pad">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="section-title">Sessions de surveillance</h2>
+          <a routerLink="/proctoring" class="link-action">Ouvrir la console →</a>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
           @for (session of sessions(); track session.id) {
-            <div class="border rounded p-3 text-sm">
-              <p class="font-medium">{{ session.room_code }} — {{ session.source }}</p>
-              <p class="text-slate-600 text-xs">
-                Rétention jusqu'au {{ session.retention_until | date:'shortDate' }} —
-                {{ session.pending_incidents }} incident(s) en attente
-              </p>
+            <div class="rounded-xl border border-ink-200 p-3">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-semibold text-ink-800">{{ session.room_code }} — {{ session.source }}</p>
+                <span class="badge-amber">{{ session.pending_incidents }} en attente</span>
+              </div>
+              <p class="mt-1 text-xs text-ink-500">Rétention jusqu'au {{ session.retention_until | date:'shortDate' }}</p>
             </div>
           } @empty {
-            <p class="text-sm text-slate-500">Aucune session ouverte.</p>
+            <p class="text-sm text-ink-500">Aucune session ouverte.</p>
           }
         </div>
       </section>
 
-      <!-- Learning oversight link -->
-      <section class="bg-white rounded shadow p-4">
-        <h2 class="text-lg font-semibold mb-2">Suivi des apprentissages</h2>
-        <p class="text-sm text-slate-600 mb-3">
+      <section class="card-pad">
+        <h2 class="section-title mb-2">Suivi des apprentissages</h2>
+        <p class="mb-3 text-sm text-ink-500">
           Consultez la progression d'un étudiant (maîtrise par concept, faiblesses, recommandations)
-          via l'API <code class="text-xs">/learning/progress?user_id=…</code> —
-          la console étudiante reste accessible en vous connectant avec le compte de démonstration.
+          via l'API <code class="kbd">/learning/progress?user_id=…</code> — la console étudiante reste
+          accessible en vous connectant avec le compte de démonstration.
         </p>
-        <a routerLink="/orchestrator" class="text-sm text-blue-600 hover:underline">
-          Planifier une épreuve avec l'orchestrateur →
-        </a>
+        <a routerLink="/orchestrator" class="link-action">Planifier une épreuve avec l'orchestrateur →</a>
       </section>
     </div>
   `,

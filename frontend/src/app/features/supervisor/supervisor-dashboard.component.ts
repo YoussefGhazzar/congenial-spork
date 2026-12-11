@@ -17,142 +17,166 @@ import {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="p-6 max-w-6xl mx-auto space-y-8">
-      <div>
-        <h1 class="text-2xl font-bold mb-1">Supervision pédagogique</h1>
-        <p class="text-slate-600 text-sm">
-          Indicateurs agrégés au niveau établissement et cours. Chaque signal est consultatif,
-          expliqué et appuyé par des données réelles — aucune décision disciplinaire ici.
-        </p>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">Pilotage pédagogique</p>
+          <h1 class="page-title">Supervision pédagogique</h1>
+          <p class="page-subtitle">
+            Indicateurs agrégés au niveau établissement et cours. Chaque signal est consultatif,
+            expliqué et appuyé par des données réelles — aucune décision disciplinaire ici.
+          </p>
+        </div>
       </div>
 
       @if (error()) {
-        <div class="bg-red-50 text-red-700 p-3 rounded">{{ error() }}</div>
+        <div class="alert-error">{{ error() }}</div>
       }
 
       <!-- Overview -->
       @if (overview(); as o) {
-        <section class="grid grid-cols-1 md:grid-cols-4 gap-4" data-testid="overview">
-          <div class="bg-white rounded shadow p-4">
-            <h2 class="text-2xl font-bold text-blue-700">{{ o.students }}</h2>
-            <p class="text-xs text-slate-500">étudiants</p>
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="overview">
+          <div class="stat-card">
+            <div class="stat-icon bg-brand-50 text-brand-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Z" /></svg>
+            </div>
+            <h2 class="stat-value">{{ o.students }}</h2>
+            <p class="stat-label">étudiants</p>
           </div>
-          <div class="bg-white rounded shadow p-4">
-            <h2 class="text-2xl font-bold text-blue-700">{{ o.courses }}</h2>
-            <p class="text-xs text-slate-500">cours actifs</p>
+          <div class="stat-card">
+            <div class="stat-icon bg-mint-50 text-mint-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
+            </div>
+            <h2 class="stat-value">{{ o.courses }}</h2>
+            <p class="stat-label">cours actifs</p>
           </div>
-          <div class="bg-white rounded shadow p-4">
-            <h2 class="text-2xl font-bold text-blue-700">{{ o.mock_attempts }}</h2>
-            <p class="text-xs text-slate-500">tentatives d'épreuves blanches</p>
+          <div class="stat-card">
+            <div class="stat-icon bg-amber-50 text-amber-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" /></svg>
+            </div>
+            <h2 class="stat-value">{{ o.mock_attempts }}</h2>
+            <p class="stat-label">tentatives d'épreuves blanches</p>
           </div>
-          <div class="bg-white rounded shadow p-4">
-            <h2 class="text-2xl font-bold text-blue-700">
-              {{ o.average_score !== null ? o.average_score + ' %' : '—' }}
-            </h2>
-            <p class="text-xs text-slate-500">score moyen</p>
+          <div class="stat-card">
+            <div class="stat-icon bg-purple-50 text-purple-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75Z" /></svg>
+            </div>
+            <h2 class="stat-value">{{ o.average_score !== null ? o.average_score + ' %' : '—' }}</h2>
+            <p class="stat-label">score moyen</p>
           </div>
         </section>
       }
 
       <!-- Course selector + course analytics -->
       <section class="space-y-4" data-testid="course-analytics">
-        <div class="bg-white rounded shadow p-4 flex flex-wrap gap-3 items-center">
-          <h2 class="text-lg font-semibold">Cours analysé</h2>
-          <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="border rounded px-3 py-2 text-sm">
-            @for (course of courses(); track course.id) {
-              <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
-            }
-          </select>
+        <div class="card flex flex-wrap items-end gap-4 p-5">
+          <div class="min-w-[16rem] flex-1">
+            <label class="label">Cours analysé</label>
+            <select [value]="selectedCourseId()" (change)="onCourseChange($any($event.target).value)" class="select">
+              @for (course of courses(); track course.id) {
+                <option [value]="course.id">{{ course.code }} — {{ course.title }}</option>
+              }
+            </select>
+          </div>
         </div>
 
         @if (analytics(); as a) {
-          <div class="bg-white rounded shadow p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="font-semibold">{{ a.course_code }} — {{ a.course_title }}</h3>
-              <span class="text-xs text-slate-500">
-                {{ a.attempts }} tentative(s) · {{ a.students_with_attempt }} étudiant(s) actif(s)
-                · moyenne {{ a.average_score !== null ? a.average_score + ' %' : '—' }}
-              </span>
-            </div>
-
-            @if (a.indicators.length) {
-              <div class="space-y-2 mb-4">
-                <h4 class="text-sm font-medium text-slate-700">Signaux pédagogiques</h4>
-                @for (indicator of a.indicators; track indicator.indicator) {
-                  <div class="border rounded p-3 text-sm" [ngClass]="indicatorClass(indicator.level)">
-                    <div class="flex items-center gap-2 mb-1">
-                      <span class="px-2 py-0.5 rounded text-xs font-semibold">{{ indicator.level }}</span>
-                      <span class="text-xs text-slate-500">{{ indicator.indicator }}</span>
-                    </div>
-                    <p class="text-slate-700">{{ indicator.explanation }}</p>
-                  </div>
-                }
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="section-title">{{ a.course_code }} — {{ a.course_title }}</h3>
+                <p class="section-subtitle">
+                  {{ a.attempts }} tentative(s) · {{ a.students_with_attempt }} étudiant(s) actif(s)
+                  · moyenne {{ a.average_score !== null ? a.average_score + ' %' : '—' }}
+                </p>
               </div>
-            } @else {
-              <p class="text-sm text-slate-500 mb-4">Aucun signal sur ce cours.</p>
-            }
+            </div>
+            <div class="card-body">
+              @if (a.indicators.length) {
+                <div class="mb-4 space-y-2">
+                  <h4 class="text-sm font-bold uppercase tracking-wide text-ink-400">Signaux pédagogiques</h4>
+                  @for (indicator of a.indicators; track indicator.indicator) {
+                    <div class="border rounded p-3 text-sm" [ngClass]="indicatorClass(indicator.level)">
+                      <div class="mb-1 flex items-center gap-2">
+                        <span class="badge-slate">{{ indicator.level }}</span>
+                        <span class="text-xs text-ink-500">{{ indicator.indicator }}</span>
+                      </div>
+                      <p class="text-ink-700">{{ indicator.explanation }}</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="mb-4 text-sm text-ink-500">Aucun signal sur ce cours.</p>
+              }
 
-            <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-blue-900">
-              <strong>Accompagnement suggéré :</strong> {{ a.support_suggestion }}
+              <div class="bg-blue-50 rounded-xl border border-blue-200 p-3 text-sm text-blue-900">
+                <strong>Accompagnement suggéré :</strong> {{ a.support_suggestion }}
+              </div>
             </div>
           </div>
         }
 
         <!-- Students needing support -->
         @if (support(); as s) {
-          <div class="bg-white rounded shadow p-4" data-testid="support-list">
-            <h3 class="font-semibold mb-2">Étudiants à soutenir (consultatif)</h3>
-            @if (s.length) {
-              <div class="space-y-2">
-                @for (student of s; track student.user_id) {
-                  <div class="border rounded p-3 text-sm flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p class="text-slate-700">{{ student.reason }}</p>
-                      <p class="text-xs text-slate-500">tendance : {{ student.trend }}</p>
+          <div class="card" data-testid="support-list">
+            <div class="card-header">
+              <h3 class="section-title">Étudiants à soutenir (consultatif)</h3>
+            </div>
+            <div class="card-body">
+              @if (s.length) {
+                <div class="space-y-2">
+                  @for (student of s; track student.user_id) {
+                    <div class="border rounded p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p class="text-ink-700">{{ student.reason }}</p>
+                        <p class="text-xs text-ink-500">tendance : {{ student.trend }}</p>
+                      </div>
+                      <span class="badge-amber">{{ student.average_mastery }} %</span>
                     </div>
-                    <span class="px-2 py-1 rounded text-xs font-semibold bg-amber-100 text-amber-800">
-                      {{ student.average_mastery }} %
-                    </span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="text-sm text-slate-500">
-                Aucun étudiant sous le seuil de maîtrise (ou cohorte trop petite pour l'analyse).
-              </p>
-            }
+                  }
+                </div>
+              } @else {
+                <p class="text-sm text-ink-500">
+                  Aucun étudiant sous le seuil de maîtrise (ou cohorte trop petite pour l'analyse).
+                </p>
+              }
+            </div>
           </div>
         }
       </section>
 
       <!-- Course comparison -->
       @if (comparison(); as rows) {
-        <section class="bg-white rounded shadow overflow-x-auto" data-testid="comparison">
-          <h2 class="text-lg font-semibold m-4">Comparaison des cours</h2>
-          <table class="min-w-full">
-            <thead>
-              <tr class="bg-slate-100 text-left text-sm font-semibold text-slate-700">
-                <th class="px-4 py-2">Cours</th>
-                <th class="px-4 py-2">Moyenne</th>
-                <th class="px-4 py-2">Tentatives</th>
-                <th class="px-4 py-2">Étudiants actifs</th>
-                <th class="px-4 py-2">Notions faibles</th>
-                <th class="px-4 py-2">Signaux</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows; track row.course_id) {
-                <tr class="border-t text-sm">
-                  <td class="px-4 py-2 font-medium">{{ row.course_code }}</td>
-                  <td class="px-4 py-2">{{ row.average_score !== null ? row.average_score + ' %' : '—' }}</td>
-                  <td class="px-4 py-2">{{ row.attempts }}</td>
-                  <td class="px-4 py-2">{{ row.students_with_attempt }}</td>
-                  <td class="px-4 py-2">{{ row.weak_concepts }}</td>
-                  <td class="px-4 py-2 text-xs text-slate-500">{{ row.indicators.join(', ') || '—' }}</td>
+        <section class="table-wrap" data-testid="comparison">
+          <div class="card-header">
+            <h2 class="section-title">Comparaison des cours</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cours</th>
+                  <th>Moyenne</th>
+                  <th>Tentatives</th>
+                  <th>Étudiants actifs</th>
+                  <th>Notions faibles</th>
+                  <th>Signaux</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (row of rows; track row.course_id) {
+                  <tr>
+                    <td class="font-semibold text-ink-900">{{ row.course_code }}</td>
+                    <td>{{ row.average_score !== null ? row.average_score + ' %' : '—' }}</td>
+                    <td>{{ row.attempts }}</td>
+                    <td>{{ row.students_with_attempt }}</td>
+                    <td>{{ row.weak_concepts }}</td>
+                    <td class="text-xs text-ink-500">{{ row.indicators.join(', ') || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </section>
       }
     </div>

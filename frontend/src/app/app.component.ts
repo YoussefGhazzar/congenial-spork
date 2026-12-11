@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavigationComponent } from './shared/components/navigation/navigation.component';
+import { AuthService } from './core/services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -11,4 +12,6 @@ import { NavigationComponent } from './shared/components/navigation/navigation.c
 })
 export class AppComponent {
   title = 'EduMind AI';
+  readonly year = new Date().getFullYear();
+  readonly auth = inject(AuthService);
 }

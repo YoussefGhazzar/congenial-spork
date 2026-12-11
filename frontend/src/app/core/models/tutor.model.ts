@@ -40,6 +40,9 @@ export interface TutorTurnResponse {
   socratic_state: string;
   reply: string;
   citations: TutorCitation[];
+  provider?: string | null;
+  model?: string | null;
+  fallback?: boolean;
 }
 
 export interface ReviewPlanConcept {
@@ -68,6 +71,8 @@ export interface ExerciseResponse {
   grounded: boolean;
   citation: TutorCitation | null;
   student_mastery: number;
+  provider?: string | null;
+  fallback?: boolean;
 }
 
 export interface TeacherAssistantView {

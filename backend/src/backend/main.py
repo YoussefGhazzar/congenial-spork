@@ -96,7 +96,7 @@ async def info() -> dict:
     return {
         "project": "EduMind AI",
         "stack": "Python 3.11 + FastAPI + PostgreSQL 15",
-        "providers": ["z.ai", "ollama-cloud"],
+        "providers": ["ollama-local", "z.ai", "ollama-cloud"],
         "llm_mode": settings.llm_mode,
         "offline_fallback": True,
     }
@@ -117,3 +117,6 @@ app.include_router(audit.router, prefix="/api/v1")
 app.include_router(tutor.router, prefix="/api/v1")
 app.include_router(analytics.router, prefix="/api/v1")
 app.include_router(video.router, prefix="/api/v1")
+app.add_api_websocket_route(
+    "/api/v1/proctoring/video/ws/alerts", video.alerts_websocket
+)
